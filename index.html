@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聖誕英語即時對戰（學生）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@700;800&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <section id="sJoin">
+    <h1>Christmas Live Battle</h1>
+    <p style="font-size:20px;margin:6px 0 18px">聖誕英語即時對戰 🎄 輸入老師給的房間號碼和你的名字</p>
+    <form class="card" id="fJoin" autocomplete="off" style="max-width:520px;display:grid;gap:12px">
+      <label>房間號碼<input id="room" inputmode="numeric" maxlength="4" placeholder="例如 3825"></label>
+      <label>你的名字<input id="nm" maxlength="12" placeholder="例如 王小明"></label>
+      <button class="go" type="submit" id="bJoin">進入等待室 ➜</button>
+      <div class="msg" id="jMsg"></div>
+    </form>
+  </section>
+
+  <section id="sLobby" style="display:none">
+    <h1>Waiting…</h1>
+    <div class="card" style="margin-top:14px">
+      <h2>✅ <span id="lName"></span>，你已經進入房間 <span id="lRoom"></span></h2>
+      <p style="font-size:20px;margin:0 0 14px">等老師按「開始」，比賽就會一起開始！先不要關掉這個畫面喔。</p>
+      <p class="muted" id="lRule"></p>
+      <p style="font-weight:800;margin:14px 0 8px">已經進來的同學（<span id="lCount">0</span> 位）</p>
+      <div class="chips" id="lList"></div>
+    </div>
+  </section>
+
+  <section id="sGame" style="display:none">
+    <div class="bar"><span class="t" id="gName"></span><span>⭐ <b id="gScore">0</b></span><span class="clock" id="gClock"></span></div>
+    <div class="card" id="gCard">
+      <div class="pr" id="gQ"></div>
+      <div class="op" id="gOp"></div>
+      <div class="msg" id="gMsg" style="text-align:center"></div>
+    </div>
+  </section>
+
+  <section id="sEnd" style="display:none">
+    <h1>Great Job!</h1>
+    <div class="card" style="margin:14px 0;text-align:center">
+      <div style="font-size:72px;line-height:1" id="eMedal"></div>
+      <h2 id="eTitle" style="margin:8px 0 4px"></h2>
+      <p id="eSub" style="margin:0"></p>
+    </div>
+    <div class="lb" id="eList"></div>
+    <p class="muted" style="margin-top:14px">老師要再開一場時，這個畫面會自動回到等待室。</p>
+  </section>
+
+  <section id="sGone" style="display:none">
+    <div class="card"><h2 id="goneT"></h2><p id="goneP"></p><button class="go" type="button" id="bRe">重新輸入</button></div>
+  </section>
+</div>
+<div class="cd" id="cd"></div>
+<div class="fx" id="fx"></div>
+
+<script type="module">
+import { $, esc, deck, build, RULES, ranked, medal, tone, cleanName, connect, configReady, MAX_PLAYERS } from './common.js';
+
+const show = id => ['sJoin','sLobby','sGame','sEnd','sGone'].forEach(s => $(s).style.display = s === id ? 'block' : 'none');
+const qs = new URLSearchParams(location.search);
+if (qs.get('room')) $('room').value = qs.get('room').replace(/\D/g, '').slice(0, 4);
+try { $('nm').value = localStorage.getItem('liveName') || ''; } catch (e) { }
+
+let fb = null, uid = null, code = '', name = '', room = null, me = null, unRoom = null, joined = false;
+let G = { d: [], k: 0, q: null, lock: 0, busy: false, score: 0, wrong: 0, round: 0 }, cdTimer = null, clockTimer = null;
+
+async function ready() {
+  if (fb) return fb;
+  if (!qs.has('fake') && !configReady()) throw new Error('老師還沒完成 Firebase 設定（config.js）。');
+  fb = await connect(); return fb;
+}
+
+$('fJoin').onsubmit = async e => {
+  e.preventDefault();
+  const c = $('room').value.replace(/\D/g, ''), n = cleanName($('nm').value);
+  if (c.length !== 4) return $('jMsg').textContent = '房間號碼是 4 個數字喔！';
+  if (!n) return $('jMsg').textContent = '請輸入你的名字！';
+  $('bJoin').disabled = true; $('jMsg').textContent = '連線中…';
+  try {
+    await ready(); uid = await fb.anon();
+    const r = await fb.get('rooms/' + c);
+    if (!r) throw new Error('找不到這個房間，請再確認號碼。');
+    if (r.kicked && r.kicked[uid]) throw new Error('老師請你重新進入，請找老師確認。');
+    const ps = r.players || {};
+    if (Object.entries(ps).some(([k, p]) => k !== uid && p && p.name === n)) throw new Error('這個名字已經有人用了，請加上座號，例如「王小明12」。');
+    if (!ps[uid] && Object.keys(ps).length >= MAX_PLAYERS) throw new Error('房間人數已滿。');
+    if (r.status !== 'lobby' && !ps[uid]) throw new Error('比賽已經開始了，請等下一場。');
+    code = c; name = n;
+    try { localStorage.setItem('liveName', n); } catch (x) { }
+    if (!ps[uid]) await fb.set(`rooms/${c}/players/${uid}`, { name: n, score: 0, wrong: 0, joinedAt: fb.now() });
+    else if (ps[uid].name !== n) await fb.update(`rooms/${c}/players/${uid}`, { name: n });
+    if (r.status === 'lobby') fb.removeOnDisconnect(`rooms/${c}/players/${uid}`);
+    joined = true; listen();
+    $('jMsg').textContent = '';
+  } catch (err) {
+    $('jMsg').textContent = err?.message?.includes('PERMISSION') ? '進不去這個房間，請找老師確認。' : (err.message || '連線失敗，請再試一次。');
+  }
+  $('bJoin').disabled = false;
+};
+
+function listen() {
+  unRoom && unRoom();
+  unRoom = fb.on('rooms/' + code, r => {
+    room = r;
+    if (!r) return gone('房間已經關閉', '老師關掉了這個房間，謝謝你的參與！');
+    if (r.kicked && r.kicked[uid]) { stopGame(); return gone('老師請你重新輸入', '可能是名字打錯了，請重新輸入正確的名字。'); }
+    me = r.players && r.players[uid];
+    if (!me && joined && r.status === 'lobby') { fb.set(`rooms/${code}/players/${uid}`, { name, score: 0, wrong: 0, joinedAt: fb.now() }); return; }
+    if (r.status === 'lobby') { if (G.round) { stopGame(); fb.removeOnDisconnect(`rooms/${code}/players/${uid}`); } return lobby(); }
+    if (r.status === 'playing') return play();
+    if (r.status === 'ended') return end();
+  });
+  fb.onConnected(ok => { if (ok && joined && room && room.status === 'lobby') fb.removeOnDisconnect(`rooms/${code}/players/${uid}`); });
+}
+
+function gone(t, p) { joined = false; unRoom && unRoom(); unRoom = null; $('goneT').textContent = t; $('goneP').textContent = p; show('sGone'); }
+$('bRe').onclick = () => show('sJoin');
+
+function lobby() {
+  show('sLobby');
+  $('lName').textContent = name; $('lRoom').textContent = code;
+  $('lRule').textContent = '比賽方式：' + (RULES[room.rule]?.label || '');
+  const L = Object.entries(room.players || {}).map(([k, p]) => ({ k, n: String(p?.name || '') })).filter(x => x.n).sort((a, b) => a.n.localeCompare(b.n, 'zh-Hant'));
+  $('lCount').textContent = L.length;
+  $('lList').innerHTML = L.map(x => `<span class="chip${x.k === uid ? ' me' : ''}">${esc(x.n)}${x.k === uid ? '（我）' : ''}</span>`).join('');
+}
+
+function play() {
+  const rule = RULES[room.rule] || RULES.t120;
+  if (G.round !== room.startAt) { // 新的一場
+    G = { d: deck(), k: 0, q: null, lock: 0, busy: false, score: 0, wrong: 0, round: room.startAt, done: false };
+    fb.cancelOnDisconnect(`rooms/${code}/players/${uid}`);
+    show('sGame'); $('gName').textContent = name; $('gScore').textContent = '0'; next(); countdown(); tickClock();
+  }
+}
+function countdown() {
+  clearInterval(cdTimer);
+  const cd = $('cd'), step = () => {
+    const left = room.startAt - fb.now();
+    if (left > 0) { cd.style.display = 'grid'; cd.textContent = Math.ceil(left / 1000); }
+    else { cd.style.display = 'grid'; cd.textContent = 'GO!'; clearInterval(cdTimer); setTimeout(() => cd.style.display = 'none', 600); }
+  };
+  step(); cdTimer = setInterval(step, 100);
+}
+function tickClock() {
+  clearInterval(clockTimer);
+  const rule = RULES[room.rule] || RULES.t120, c = $('gClock');
+  const f = () => {
+    if (!room || room.status !== 'playing') return clearInterval(clockTimer);
+    if (rule.goal) { c.textContent = `目標 ${rule.goal} 題`; return; }
+    const s = Math.max(0, Math.ceil((room.endAt - fb.now()) / 1000));
+    c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; c.classList.toggle('low', s <= 10);
+    if (s <= 0) { G.done = true; $('gMsg').textContent = '時間到！等老師公布成績…'; }
+  };
+  f(); clockTimer = setInterval(f, 250);
+}
+function stopGame() { clearInterval(cdTimer); clearInterval(clockTimer); $('cd').style.display = 'none'; G.round = 0; }
+
+function next() {
+  if (G.k >= G.d.length) { G.d = deck(); G.k = 0; }
+  G.q = build(G.d[G.k++]);
+  $('gQ').innerHTML = G.q.html;
+  $('gOp').className = 'op' + (G.q.one ? ' one' : '');
+  $('gOp').innerHTML = G.q.opts.map((t, j) => `<button class="ob" type="button" data-o="${j}">${esc(t)}</button>`).join('');
+}
+let writing = Promise.resolve();
+function save(extra = {}) { const v = { score: G.score, wrong: G.wrong, ...extra }; writing = writing.then(() => fb.update(`rooms/${code}/players/${uid}`, v)).catch(() => { }); }
+$('gOp').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.ob'); if (!b) return; e.preventDefault();
+  const now = fb.now();
+  if (!room || room.status !== 'playing' || now < room.startAt || G.done || G.busy || G.lock > Date.now()) return;
+  const ok = +b.dataset.o === G.q.ans, fx = $('fx'), rule = RULES[room.rule] || {};
+  fx.classList.remove('on'); void fx.offsetWidth; fx.textContent = ok ? '⭐' : '❌'; fx.classList.add('on');
+  if (ok) {
+    G.score++; b.classList.add('ok'); tone(1); G.busy = true; $('gScore').textContent = G.score;
+    if (rule.goal && G.score >= rule.goal) { G.done = true; save({ fin: now }); $('gMsg').textContent = '🎉 你完成了！等其他同學…'; return; }
+    save(); setTimeout(() => { G.busy = false; next(); }, 400);
+  } else {
+    G.wrong++; b.classList.add('no'); tone(0); save();
+    G.lock = Date.now() + 1500; $('gCard').classList.add('lock');
+    setTimeout(() => { $('gCard').classList.remove('lock'); b.classList.remove('no'); }, 1500);
+  }
+});
+
+function end() {
+  stopGame(); show('sEnd');
+  const r = ranked(room.players), mine = r.find(p => p.uid === uid), top = Math.max(1, ...r.map(p => p.score));
+  $('eMedal').textContent = mine ? (mine.place <= 3 ? medal(mine.place) : '⭐') : '🎄';
+  $('eTitle').textContent = mine ? `${name}，你是第 ${mine.place} 名！` : '比賽結束';
+  $('eSub').textContent = mine ? `答對 ${mine.score} 題，答錯 ${mine.wrong} 題` : '';
+  $('eList').innerHTML = r.slice(0, 10).map(p => `<div class="lr${p.uid === uid ? ' me' : ''}"><span class="fill" style="width:${p.score / top * 100}%"></span><span class="no" style="position:relative">${medal(p.place)}</span><span class="nm">${esc(p.name)}</span><span class="sc">⭐ ${p.score}</span></div>`).join('') +
+    (mine && mine.place > 10 ? `<div class="lr me"><span class="no">${mine.place}</span><span class="nm">${esc(mine.name)}</span><span class="sc">⭐ ${mine.score}</span></div>` : '');
+}
+
+if (qs.get('room') && $('nm').value && qs.has('auto')) $('fJoin').requestSubmit();
+</script>
+</body>
+</html>

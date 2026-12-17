@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email == 'pei520830@gmail.com' && auth.token.email_verified == true",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('rooms').child($code).exists() && !root.child('rooms').child($code).child('kicked').child($uid).exists() && (data.exists() || root.child('rooms').child($code).child('status').val() == 'lobby')",
+            ".validate": "newData.hasChildren(['name','score','wrong']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 12 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 300 && newData.child('wrong').isNumber() && newData.child('wrong').val() >= 0 && newData.child('wrong').val() <= 1000",
+            "fin": { ".validate": "newData.isNumber()" },
+            "joinedAt": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": "$other == 'name' || $other == 'score' || $other == 'wrong' || $other == 'fin' || $other == 'joinedAt'" }
+          }
+        }
+      }
+    },
+    "results": {
+      ".read": "auth != null && auth.token.email == 'pei520830@gmail.com' && auth.token.email_verified == true",
+      ".write": "auth != null && auth.token.email == 'pei520830@gmail.com' && auth.token.email_verified == true"
+    }
+  }
+}

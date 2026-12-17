@@ -1,0 +1,52 @@
+:root{color-scheme:light;--bg:#0f3b2e;--red:#c8102e;--gold:#f2c14e;--card:#fffaf0;--ink:#1c1a17;--soft:#f1e7d3;--line:#e6dccb;--ok:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:17px/1.5 Nunito,"Noto Sans TC",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:700 20px "Noto Sans TC",Nunito,sans-serif;padding:12px 14px;border-radius:14px;border:3px solid var(--line);background:#fff;color:var(--ink);min-height:52px;width:100%}
+h1{font:700 clamp(38px,7vw,64px)/1.05 "Mountains of Christmas",serif;color:var(--gold);margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px}
+.card{background:var(--card);color:var(--ink);border-radius:22px;padding:22px}
+.card h2{margin:0 0 12px;font:700 22px "Noto Sans TC",sans-serif}
+.go{background:var(--gold);color:var(--ink);font-weight:800;font-size:22px;min-height:60px;padding:0 30px}
+.red{background:var(--red);color:#fff;font-weight:800;padding:0 18px}
+.ghost{background:#ffffff26;color:#fff;font-weight:700;padding:0 16px}
+.light{background:var(--soft);color:var(--ink);font-weight:700;padding:0 16px}
+.msg{color:var(--red);font-weight:700;min-height:26px;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{opacity:.75;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--soft);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-size:19px;display:inline-flex;align-items:center;gap:8px}
+.chip.me{background:var(--gold)}
+.chip button{min-height:30px;width:30px;padding:0;border-radius:50%;background:var(--red);color:#fff;font-size:16px;line-height:1}
+.big{font:800 clamp(56px,12vw,120px)/1 Nunito;color:var(--gold);letter-spacing:.08em}
+.pr{text-align:center;font:700 clamp(20px,5vw,30px)/1.35 "Noto Sans TC",sans-serif;min-height:150px;display:grid;place-items:center;margin:6px 0 14px}
+.pr .em{font-size:clamp(80px,22vw,130px);line-height:1}
+.pr small{font-size:.6em;opacity:.7}
+.op{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.op.one{grid-template-columns:minmax(0,1fr)}
+.ob{background:var(--soft);color:var(--ink);font-weight:800;font-size:clamp(18px,4.6vw,26px);min-height:76px;padding:8px 12px;border:4px solid transparent}
+.ob.ok{background:#2f9e5b;color:#fff}.ob.no{background:var(--red);color:#fff}
+.lock .ob{opacity:.45}
+.bar{display:flex;align-items:center;gap:12px;background:var(--red);padding:10px 16px;border-radius:16px;margin-bottom:12px;font-weight:800}
+.bar .t{flex:1;font-size:20px}
+.clock{font:800 28px Nunito;background:#0003;border-radius:12px;padding:0 14px}
+.clock.low{background:var(--gold);color:var(--ink)}
+.cd{position:fixed;inset:0;display:none;place-items:center;background:#0f3b2ee6;font:800 30vmin Nunito;color:var(--gold);z-index:9}
+.lb{display:grid;gap:8px}
+.lr{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 14px;font-weight:800;font-size:20px;position:relative;overflow:hidden}
+.lr.me{outline:4px solid var(--gold)}
+.lr .no{text-align:center;font-size:24px}
+.lr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.lr .sc{color:var(--red);position:relative}
+.lr .fill{position:absolute;inset:0 auto 0 0;background:#f2c14e40;transition:width .4s}
+.fx{position:fixed;inset:0;display:grid;place-items:center;font-size:40vmin;pointer-events:none;opacity:0;z-index:5}
+.fx.on{animation:pop .6s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0}}
+table{width:100%;border-collapse:collapse;background:var(--card);color:var(--ink);border-radius:14px;overflow:hidden}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--soft);font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

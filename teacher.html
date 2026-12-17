@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聖誕英語即時對戰（老師）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@700;800&family=Noto+Sans+TC:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button[aria-selected=true]{background:var(--gold);color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--soft);color:var(--ink);font-weight:800;padding:0 18px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.join{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;align-items:start}
+.code{text-align:center}
+.link{word-break:break-all;font-weight:700;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0}
+.live{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.lr .goal{font-size:14px;opacity:.7}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);color:var(--ink);border-radius:16px;padding:12px 14px}.kpi b{display:block;font:800 30px Nunito;color:var(--red)}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:18px auto;max-width:760px}
+.pd{flex:1;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:14px 8px;text-align:center;display:grid;gap:4px;border-top:8px solid var(--gold)}
+.pd .md{font-size:52px;line-height:1}.pd .n{font:800 24px "Noto Sans TC",Nunito;overflow-wrap:anywhere}.pd .s{color:var(--red);font-weight:800;font-size:22px}
+textarea{width:100%;height:150px;font:13px monospace;border-radius:12px;padding:8px}
+@media(max-width:760px){.join{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Christmas Live Battle</h1><div style="font-size:19px">聖誕英語即時對戰・老師控制台</div></div>
+    <div class="row"><span class="muted" id="who"></span><button class="ghost" id="bOut" type="button" style="display:none">登出</button></div>
+  </div>
+
+  <section id="sLogin" class="card" style="max-width:560px">
+    <h2>老師登入</h2>
+    <p>請用老師的 Google 帳號登入，才能開房間、開始比賽和看成績。</p>
+    <button class="go" id="bLogin" type="button">用 Google 帳號登入</button>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <section id="sMain" style="display:none">
+    <div class="tabs" style="margin-bottom:14px"><button class="light" data-tab="game" aria-selected="true" type="button">🎮 比賽</button><button class="light" data-tab="hist" aria-selected="false" type="button">🏆 歷次成績與排行榜</button></div>
+
+    <div id="tGame">
+      <div id="vNew" class="card" style="max-width:720px">
+        <h2>1. 選擇比賽方式</h2>
+        <div class="seg" id="segRule"></div>
+        <div class="row" style="margin-top:18px"><button class="go" id="bCreate" type="button">開新房間 ➜</button></div>
+        <div class="msg" id="newMsg"></div>
+      </div>
+
+      <div id="vLobby" style="display:none">
+        <div class="join">
+          <div class="card code">
+            <h2>請學生打開這個網址</h2>
+            <div class="link" id="stuUrl"></div>
+            <h2 style="margin-top:14px">輸入房間號碼</h2>
+            <div class="big" id="codeBig"></div>
+            <p class="muted" id="ruleTxt"></p>
+          </div>
+          <div class="card">
+            <h2>已經進來的同學：<span id="pCount">0</span> 位</h2>
+            <p class="muted">名字打錯或不認識的，按 ✕ 請他重新輸入。</p>
+            <div class="chips" id="pList"></div>
+            <div class="row" style="margin-top:18px"><button class="go" id="bStart" type="button" disabled>同意，開始比賽 ▶</button><button class="light" id="bClose" type="button">關閉房間</button></div>
+            <div class="msg" id="lobMsg"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="vPlay" style="display:none">
+        <div class="bar"><span class="t">房間 <span id="pCode"></span>・<span id="pRule"></span>・<span id="pN"></span> 人</span><span class="clock" id="pClock"></span><button class="ghost" id="bStop" type="button">提早結束</button></div>
+        <div class="live lb" id="liveList"></div>
+      </div>
+
+      <div id="vEnd" style="display:none">
+        <h1 style="text-align:center">Great Job!</h1>
+        <div class="podium" id="podium"></div>
+        <div class="live lb" id="endList"></div>
+        <div class="row" style="justify-content:center;margin-top:18px"><button class="go" id="bAgain" type="button">同一批同學再玩一場</button><button class="light" id="bNew" type="button">換比賽方式 / 開新房間</button></div>
+        <p class="muted" style="text-align:center" id="savedMsg"></p>
+      </div>
+    </div>
+
+    <div id="tHist" style="display:none"></div>
+  </section>
+</div>
+<div class="cd" id="cd"></div>
+
+<script type="module">
+import { $, esc, RULES, ranked, medal, connect, configReady, isTeacherUser } from './common.js';
+
+const qs = new URLSearchParams(location.search);
+let fb, user = null, rule = 't120', code = '', room = null, unRoom = null, timer = null, ending = false, tab = 'game', results = null, unRes = null, ask = '';
+const view = v => ['vNew', 'vLobby', 'vPlay', 'vEnd'].forEach(x => $(x).style.display = x === v ? 'block' : 'none');
+
+(async () => {
+  if (!qs.has('fake') && !configReady()) { $('loginMsg').textContent = '請先依照設定步驟，把 Firebase 設定貼到 config.js。'; $('bLogin').disabled = true; return; }
+  fb = await connect();
+  fb.onAuth(u => {
+    user = u;
+    const ok = isTeacherUser(u);
+    $('sLogin').style.display = ok ? 'none' : 'block'; $('sMain').style.display = ok ? 'block' : 'none';
+    $('who').textContent = u && !u.isAnonymous ? (u.email || '') : ''; $('bOut').style.display = u && !u.isAnonymous ? 'inline-flex' : 'none';
+    if (u && !u.isAnonymous && !ok) $('loginMsg').textContent = '這個帳號不是老師帳號，請換老師的 Google 帳號登入。';
+    if (ok) { resume(); watchResults(); }
+  });
+})();
+$('bLogin').onclick = async () => { $('loginMsg').textContent = ''; try { await fb.teacherSignIn(); } catch (e) { $('loginMsg').textContent = '登入沒有完成：' + (e.code || e.message || ''); } };
+$('bOut').onclick = () => fb.signOut();
+
+/* tabs */
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); $('tGame').style.display = tab === 'game' ? 'block' : 'none'; $('tHist').style.display = tab === 'hist' ? 'block' : 'none'; if (tab === 'hist') hist(); };
+
+/* new room */
+$('segRule').innerHTML = Object.entries(RULES).map(([k, r]) => `<button type="button" data-r="${k}" aria-pressed="${k === rule}">${r.label}</button>`).join('');
+$('segRule').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; rule = b.dataset.r; [...$('segRule').children].forEach(x => x.setAttribute('aria-pressed', x === b)); };
+$('bCreate').onclick = async () => {
+  $('bCreate').disabled = true; $('newMsg').textContent = '';
+  try {
+    let c = '';
+    for (let i = 0; i < 20 && !c; i++) { const t = String(1000 + Math.random() * 9000 | 0); if (!(await fb.get('rooms/' + t))) c = t; }
+    if (!c) throw new Error('暫時找不到空的房間號碼，請再按一次。');
+    await fb.set('rooms/' + c, { owner: user.uid, status: 'lobby', rule, created: fb.now() });
+    open(c);
+  } catch (e) { $('newMsg').textContent = '開房間失敗：' + (e.message || e); }
+  $('bCreate').disabled = false;
+};
+async function resume() { // 重新整理頁面時，回到自己最近開的房間
+  let c = ''; try { c = localStorage.getItem('liveRoom') || ''; } catch (e) { }
+  if (c && !code) { const r = await fb.get('rooms/' + c).catch(() => null); if (r && r.owner === user.uid) return open(c); }
+  if (!code) view('vNew');
+}
+function open(c) {
+  code = c; try { localStorage.setItem('liveRoom', c); } catch (e) { }
+  const u = new URL('index.html', location.href); u.search = ''; u.searchParams.set('room', c); if (qs.has('fake')) u.searchParams.set('fake', '1');
+  $('stuUrl').textContent = u.href; $('codeBig').textContent = c;
+  unRoom && unRoom(); unRoom = fb.on('rooms/' + c, r => { room = r; render(); });
+}
+
+function render() {
+  if (!room) { code = ''; try { localStorage.removeItem('liveRoom'); } catch (e) { } clearInterval(timer); return view('vNew'); }
+  const R = RULES[room.rule] || RULES.t120, ps = room.players || {};
+  if (room.status === 'lobby') {
+    view('vLobby'); ending = false; clearInterval(timer);
+    $('ruleTxt').textContent = '比賽方式：' + R.label;
+    const L = Object.entries(ps).map(([k, p]) => ({ k, n: String(p?.name || '') })).filter(x => x.n).sort((a, b) => a.n.localeCompare(b.n, 'zh-Hant'));
+    $('pCount').textContent = L.length;
+    $('pList').innerHTML = L.map(x => `<span class="chip">${esc(x.n)}<button type="button" data-kick="${esc(x.k)}" aria-label="請 ${esc(x.n)} 重新輸入">✕</button></span>`).join('') || '<span class="muted">還沒有人進來…</span>';
+    $('bStart').disabled = !L.length;
+  } else if (room.status === 'playing') {
+    view('vPlay');
+    $('pCode').textContent = code; $('pRule').textContent = R.label;
+    const r = ranked(ps), top = R.goal || Math.max(1, ...r.map(p => p.score));
+    $('pN').textContent = r.length;
+    $('liveList').innerHTML = r.map(p => `<div class="lr"><span class="fill" style="width:${Math.min(100, p.score / top * 100)}%"></span><span class="no" style="position:relative">${medal(p.place)}</span><span class="nm">${esc(p.name)}${p.fin ? ' 🏁' : ''}</span><span class="sc">⭐ ${p.score}${R.goal ? `<span class="goal"> / ${R.goal}</span>` : ''}</span></div>`).join('');
+    if (!timer) { timer = setInterval(tick, 250); tick(); }
+    if (R.goal && r.some(p => p.score >= R.goal)) finish();
+  } else if (room.status === 'ended') {
+    clearInterval(timer); timer = null; view('vEnd');
+    const r = ranked(ps), order = [1, 0, 2].filter(i => r[i]);
+    $('podium').innerHTML = order.map(i => `<div class="pd"><span class="md">${medal(r[i].place)}</span><span class="n">${esc(r[i].name)}</span><span class="s">⭐ ${r[i].score}</span></div>`).join('');
+    $('podium').querySelectorAll('.pd').forEach((p, k) => p.style.minHeight = (order.length === 1 ? [200] : order.length === 2 ? [150, 200] : [150, 200, 120])[k] + 'px');
+    $('endList').innerHTML = r.slice(3).map(p => `<div class="lr"><span class="no">${p.place}</span><span class="nm">${esc(p.name)}</span><span class="sc">⭐ ${p.score}</span></div>`).join('');
+    $('savedMsg').textContent = room.saved ? '✅ 這場成績已經存到「歷次成績與排行榜」。' : '';
+  }
+}
+function tick() {
+  if (!room || room.status !== 'playing') return;
+  const R = RULES[room.rule] || RULES.t120, c = $('pClock'), now = fb.now(), cd = $('cd');
+  if (now < room.startAt) { cd.style.display = 'grid'; cd.textContent = Math.ceil((room.startAt - now) / 1000); } else if (cd.style.display === 'grid') { cd.textContent = 'GO!'; setTimeout(() => cd.style.display = 'none', 600); }
+  if (R.goal) { c.textContent = `先到 ${R.goal} 題`; return; }
+  const s = Math.max(0, Math.ceil((room.endAt - now) / 1000));
+  c.textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; c.classList.toggle('low', s <= 10);
+  if (now >= room.endAt + 800) finish(); // 多等一下，讓最後一題的成績傳進來
+}
+
+$('pList').onclick = async e => {
+  const b = e.target.closest('[data-kick]'); if (!b) return;
+  const k = b.dataset.kick;
+  await fb.set(`rooms/${code}/kicked/${k}`, true); await fb.remove(`rooms/${code}/players/${k}`);
+  setTimeout(() => fb.remove(`rooms/${code}/kicked/${k}`), 4000); // 讓他可以用正確名字重新進來
+};
+$('bStart').onclick = async () => {
+  const R = RULES[room.rule] || RULES.t120, startAt = fb.now() + 4000;
+  $('bStart').disabled = true;
+  await fb.update('rooms/' + code, { status: 'playing', startAt, endAt: R.sec ? startAt + R.sec * 1000 : null, saved: null });
+};
+$('bStop').onclick = () => finish();
+async function finish() {
+  if (ending || !room || room.status !== 'playing') return; ending = true;
+  clearInterval(timer); timer = null; $('cd').style.display = 'none';
+  const snap = await fb.get('rooms/' + code) || room;
+  await fb.update('rooms/' + code, { status: 'ended', endedAt: fb.now() });
+  const r = ranked(snap.players);
+  try {
+    await fb.push('results', { code, rule: snap.rule, startAt: snap.startAt, endedAt: fb.now(), players: r.map(p => ({ name: p.name, score: p.score, wrong: p.wrong, place: p.place })) });
+    await fb.update('rooms/' + code, { saved: true });
+  } catch (e) { $('savedMsg').textContent = '成績沒有存成功：' + (e.message || e); }
+}
+$('bAgain').onclick = async () => {
+  const upd = { status: 'lobby', startAt: null, endAt: null, endedAt: null, saved: null };
+  Object.keys(room.players || {}).forEach(k => { upd[`players/${k}/score`] = 0; upd[`players/${k}/wrong`] = 0; upd[`players/${k}/fin`] = null; });
+  await fb.update('rooms/' + code, upd);
+};
+$('bNew').onclick = async () => { await closeRoom(); };
+$('bClose').onclick = async () => { if (ask !== 'close') { ask = 'close'; $('lobMsg').textContent = '再按一次「關閉房間」就會關閉，學生會被請出房間。'; return; } ask = ''; $('lobMsg').textContent = ''; await closeRoom(); };
+async function closeRoom() { const c = code; unRoom && unRoom(); unRoom = null; room = null; render(); if (c) await fb.remove('rooms/' + c); }
+
+/* history & cumulative leaderboard */
+function watchResults() { unRes && unRes(); unRes = fb.on('results', v => { results = v || {}; if (tab === 'hist') hist(); }); }
+const d2 = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
+const csv = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function hist() {
+  const games = Object.entries(results || {}).map(([id, g]) => ({ id, ...g })).filter(g => Array.isArray(g.players)).sort((a, b) => (b.endedAt || 0) - (a.endedAt || 0));
+  const st = {};
+  games.forEach(g => g.players.forEach(p => { const n = String(p.name || ''); if (!n) return; const s = st[n] || (st[n] = { n, games: 0, wins: 0, best: 0, ok: 0, q: 0 }); s.games++; if (p.place === 1) s.wins++; s.best = Math.max(s.best, +p.score || 0); s.ok += +p.score || 0; s.q += (+p.score || 0) + (+p.wrong || 0); }));
+  const L = Object.values(st).sort((a, b) => b.wins - a.wins || b.best - a.best || b.ok - a.ok);
+  let r = 0, pk = '';
+  $('tHist').innerHTML = `<div class="kpis"><div class="kpi"><b>${games.length}</b>場比賽</div><div class="kpi"><b>${L.length}</b>位同學</div><div class="kpi"><b>${L.reduce((a, s) => a + s.ok, 0)}</b>題答對</div></div>
+  <div class="card" style="margin-bottom:14px"><h2>🏆 累積排行榜（先比冠軍次數，再比最高分）</h2>
+  ${L.length ? `<div class="scroll"><table><thead><tr><th>名次</th><th>學生</th><th>冠軍</th><th>最高分</th><th>場數</th><th>答對 / 題數</th><th>正確率</th></tr></thead><tbody>${L.map((s, i) => { const k = s.wins + '|' + s.best; if (k !== pk) { r = i + 1; pk = k; } return `<tr><td>${medal(r)}</td><td><b>${esc(s.n)}</b></td><td>🏆 ${s.wins}</td><td>⭐ ${s.best}</td><td>${s.games}</td><td>${s.ok} / ${s.q}</td><td>${s.q ? Math.round(s.ok / s.q * 100) : 0}%</td></tr>`; }).join('')}</tbody></table></div>` : '<p>還沒有比賽紀錄。</p>'}</div>
+  <div class="card" style="margin-bottom:14px"><h2>📋 每一場的成績</h2>${games.map(g => `<p style="margin:0 0 10px"><b>${d2(g.endedAt)}</b>　房間 ${esc(g.code)}・${esc(RULES[g.rule]?.label || '')}・${g.players.length} 人<br>${g.players.map(p => `${medal(+p.place || '-')} ${esc(p.name)} ⭐${+p.score || 0}`).join('　')}</p>`).join('') || '<p>還沒有比賽紀錄。</p>'}</div>
+  <div class="card"><h2>⚙️ 匯出與清除</h2><div class="row"><button class="go" type="button" data-h="copyRank">複製累積排行榜</button><button class="go" type="button" data-h="copyAll">複製每場成績</button><button class="red" type="button" data-h="clear">${ask === 'clear' ? '確定全部刪除？再按一次' : '刪除全部比賽紀錄'}</button></div><div class="msg" id="hMsg"></div><div id="hCsv"></div></div>`;
+  $('tHist').onclick = async e => {
+    const b = e.target.closest('[data-h]'); if (!b) return; const h = b.dataset.h;
+    if (h === 'clear') { if (ask !== 'clear') { ask = 'clear'; return hist(); } ask = ''; await fb.remove('results'); return; }
+    const text = h === 'copyRank' ? ['名次,學生,冠軍次數,最高分,場數,答對,題數,正確率', ...L.map((s, i) => [i + 1, s.n, s.wins, s.best, s.games, s.ok, s.q, (s.q ? Math.round(s.ok / s.q * 100) : 0) + '%'].map(csv).join(','))].join('\n')
+      : ['時間,房間,比賽方式,名次,學生,答對,答錯', ...games.flatMap(g => g.players.map(p => [d2(g.endedAt), g.code, RULES[g.rule]?.label || '', p.place, p.name, p.score, p.wrong].map(csv).join(',')))].join('\n');
+    try { await navigator.clipboard.writeText(text); $('hMsg').textContent = '已複製！到 Excel 或 Google 試算表的 A1 格貼上。'; }
+    catch (x) { $('hCsv').innerHTML = `<p>請點下面的框框，全選後複製：</p><textarea readonly>${esc(text)}</textarea>`; }
+  };
+}
+</script>
+</body>
+</html>
