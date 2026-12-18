@@ -24,6 +24,21 @@
 .podium{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:18px auto;max-width:760px}
 .pd{flex:1;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;padding:14px 8px;text-align:center;display:grid;gap:4px;border-top:8px solid var(--gold)}
 .pd .md{font-size:52px;line-height:1}.pd .n{font:800 24px "Noto Sans TC",Nunito;overflow-wrap:anywhere}.pd .s{color:var(--red);font-weight:800;font-size:22px}
+.lr2{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:10px;align-items:center;background:var(--card);color:var(--ink);border-radius:14px;padding:8px 14px;position:relative;overflow:hidden;border:3px solid transparent}
+.lr2>*{position:relative}.lr2 .fill{position:absolute;inset:0 auto 0 0;background:#f2c14e40;transition:width .4s}
+.lr2 .no{grid-row:1/3;text-align:center;font-size:24px;font-weight:800}
+.lr2 .nm{font-weight:800;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr2 .st{font-weight:800;font-size:17px;white-space:nowrap}.lr2 .st b{color:var(--ok)}.lr2 .st i{font-style:normal;color:var(--red)}.lr2 .st small{opacity:.7;font-size:14px;margin-left:6px}
+.lr2 .cq{grid-column:2/4;font-size:15px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr2 .pop{position:absolute;right:10px;top:50%;font-size:40px;opacity:0;pointer-events:none}
+.lr2.hit{animation:hit .7s ease-out}.lr2.hit .pop{animation:pop2 .7s ease-out}
+.lr2.miss{animation:miss .7s ease-out}
+.lr2.hit .st b,.lr2.hit .st i,.lr2.miss .st b,.lr2.miss .st i{animation:wht .7s ease-out}
+@keyframes wht{0%{color:#fff}}
+@keyframes hit{0%{background:#2f9e5b;border-color:#2f9e5b;color:#fff}100%{background:var(--card)}}
+@keyframes miss{0%{background:var(--red);border-color:var(--red);color:#fff}100%{background:var(--card)}}
+@keyframes pop2{0%{opacity:0;transform:translateY(-50%) scale(.4)}30%{opacity:1;transform:translateY(-70%) scale(1.2)}100%{opacity:0;transform:translateY(-110%) scale(1)}}
+#bMus{background:#fff;color:var(--red);font-weight:800;padding:0 16px}
 textarea{width:100%;height:150px;font:13px monospace;border-radius:12px;padding:8px}
 @media(max-width:760px){.join{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -73,7 +88,7 @@ textarea{width:100%;height:150px;font:13px monospace;border-radius:12px;padding:
       </div>
 
       <div id="vPlay" style="display:none">
-        <div class="bar"><span class="t">房間 <span id="pCode"></span>・<span id="pRule"></span>・<span id="pN"></span> 人</span><span class="clock" id="pClock"></span><button class="ghost" id="bStop" type="button">提早結束</button></div>
+        <div class="bar"><span class="t">房間 <span id="pCode"></span>・<span id="pRule"></span>・<span id="pN"></span> 人</span><span class="clock" id="pClock"></span><button id="bMus" type="button" aria-pressed="false">🔇 音樂：關</button><button class="ghost" id="bStop" type="button">提早結束</button></div>
         <div class="live lb" id="liveList"></div>
       </div>
 
@@ -92,7 +107,7 @@ textarea{width:100%;height:150px;font:13px monospace;border-radius:12px;padding:
 <div class="cd" id="cd"></div>
 
 <script type="module">
-import { $, esc, RULES, ranked, medal, connect, configReady, isTeacherUser } from './common.js';
+import { $, esc, RULES, ranked, medal, connect, configReady, isTeacherUser, setMusic, musicOn } from './common.js';
 
 const qs = new URLSearchParams(location.search);
 let fb, user = null, rule = 't120', code = '', room = null, unRoom = null, timer = null, ending = false, tab = 'game', results = null, unRes = null, ask = '';
@@ -157,7 +172,7 @@ function render() {
     $('pCode').textContent = code; $('pRule').textContent = R.label;
     const r = ranked(ps), top = R.goal || Math.max(1, ...r.map(p => p.score));
     $('pN').textContent = r.length;
-    $('liveList').innerHTML = r.map(p => `<div class="lr"><span class="fill" style="width:${Math.min(100, p.score / top * 100)}%"></span><span class="no" style="position:relative">${medal(p.place)}</span><span class="nm">${esc(p.name)}${p.fin ? ' 🏁' : ''}</span><span class="sc">⭐ ${p.score}${R.goal ? `<span class="goal"> / ${R.goal}</span>` : ''}</span></div>`).join('');
+    live(r, ps, top, R);
     if (!timer) { timer = setInterval(tick, 250); tick(); }
     if (R.goal && r.some(p => p.score >= R.goal)) finish();
   } else if (room.status === 'ended') {
@@ -165,9 +180,30 @@ function render() {
     const r = ranked(ps), order = [1, 0, 2].filter(i => r[i]);
     $('podium').innerHTML = order.map(i => `<div class="pd"><span class="md">${medal(r[i].place)}</span><span class="n">${esc(r[i].name)}</span><span class="s">⭐ ${r[i].score}</span></div>`).join('');
     $('podium').querySelectorAll('.pd').forEach((p, k) => p.style.minHeight = (order.length === 1 ? [200] : order.length === 2 ? [150, 200] : [150, 200, 120])[k] + 'px');
-    $('endList').innerHTML = r.slice(3).map(p => `<div class="lr"><span class="no">${p.place}</span><span class="nm">${esc(p.name)}</span><span class="sc">⭐ ${p.score}</span></div>`).join('');
+    $('endList').innerHTML = r.slice(3).map(p => `<div class="lr"><span class="no">${p.place}</span><span class="nm">${esc(p.name)}</span><span class="sc">✅ ${p.score}　❌ ${p.wrong}</span></div>`).join('');
     $('savedMsg').textContent = room.saved ? '✅ 這場成績已經存到「歷次成績與排行榜」。' : '';
   }
+}
+const rows = new Map(), prev = new Map();
+function live(r, ps, top, R) {
+  const box = $('liveList'), seen = new Set();
+  if (box.dataset.round !== String(room.startAt)) { box.innerHTML = ''; rows.clear(); prev.clear(); box.dataset.round = room.startAt; }
+  r.forEach((p, i) => {
+    seen.add(p.uid);
+    let el = rows.get(p.uid);
+    if (!el) { el = document.createElement('div'); el.className = 'lr2'; el.innerHTML = '<span class="fill"></span><span class="no"></span><span class="nm"></span><span class="st"></span><span class="cq"></span><span class="pop">⭐</span>'; box.appendChild(el); rows.set(p.uid, el); }
+    el.style.order = i;
+    el.querySelector('.fill').style.width = Math.min(100, p.score / top * 100) + '%';
+    el.querySelector('.no').textContent = medal(p.place);
+    el.querySelector('.nm').textContent = p.name + (p.fin ? ' 🏁' : '');
+    const q = p.score + p.wrong;
+    el.querySelector('.st').innerHTML = `<b>✅ ${p.score}</b>${R.goal ? `<small>/ ${R.goal}</small>` : ''}　<i>❌ ${p.wrong}</i><small>${q ? Math.round(p.score / q * 100) : 0}%</small>`;
+    el.querySelector('.cq').textContent = p.fin ? '🎉 已完成' : (ps[p.uid] && typeof ps[p.uid].cq === 'string' ? '目前題目：' + ps[p.uid].cq : '');
+    const was = prev.get(p.uid);
+    if (was && (p.score > was.score || p.wrong > was.wrong)) { const c = p.score > was.score ? 'hit' : 'miss'; el.classList.remove('hit', 'miss'); void el.offsetWidth; el.classList.add(c); }
+    prev.set(p.uid, { score: p.score, wrong: p.wrong });
+  });
+  rows.forEach((el, k) => { if (!seen.has(k)) { el.remove(); rows.delete(k); prev.delete(k); } });
 }
 function tick() {
   if (!room || room.status !== 'playing') return;
@@ -185,7 +221,12 @@ $('pList').onclick = async e => {
   await fb.set(`rooms/${code}/kicked/${k}`, true); await fb.remove(`rooms/${code}/players/${k}`);
   setTimeout(() => fb.remove(`rooms/${code}/kicked/${k}`), 4000); // 讓他可以用正確名字重新進來
 };
+let musicPref = true, musicByGame = false; try { musicPref = localStorage.getItem('liveMusic') !== '0'; } catch (e) { }
+const musicLabel = () => { const on = musicOn(); $('bMus').textContent = on ? '🎵 音樂：開' : '🔇 音樂：關'; $('bMus').setAttribute('aria-pressed', on); };
+$('bMus').onclick = () => { setMusic(!musicOn()); musicPref = musicOn(); musicByGame = musicByGame && musicPref; try { localStorage.setItem('liveMusic', musicPref ? '1' : '0'); } catch (e) { } musicLabel(); };
+const stopGameMusic = () => { if (musicByGame && musicOn()) setMusic(false); musicByGame = false; musicLabel(); };
 $('bStart').onclick = async () => {
+  if (musicPref && !musicOn()) { setMusic(true); musicByGame = true; } musicLabel();
   const R = RULES[room.rule] || RULES.t120, startAt = fb.now() + 4000;
   $('bStart').disabled = true;
   await fb.update('rooms/' + code, { status: 'playing', startAt, endAt: R.sec ? startAt + R.sec * 1000 : null, saved: null });
@@ -203,13 +244,14 @@ async function finish() {
   } catch (e) { $('savedMsg').textContent = '成績沒有存成功：' + (e.message || e); }
 }
 $('bAgain').onclick = async () => {
+  stopGameMusic();
   const upd = { status: 'lobby', startAt: null, endAt: null, endedAt: null, saved: null };
-  Object.keys(room.players || {}).forEach(k => { upd[`players/${k}/score`] = 0; upd[`players/${k}/wrong`] = 0; upd[`players/${k}/fin`] = null; });
+  Object.keys(room.players || {}).forEach(k => { upd[`players/${k}/score`] = 0; upd[`players/${k}/wrong`] = 0; upd[`players/${k}/fin`] = null; upd[`players/${k}/cq`] = null; });
   await fb.update('rooms/' + code, upd);
 };
 $('bNew').onclick = async () => { await closeRoom(); };
 $('bClose').onclick = async () => { if (ask !== 'close') { ask = 'close'; $('lobMsg').textContent = '再按一次「關閉房間」就會關閉，學生會被請出房間。'; return; } ask = ''; $('lobMsg').textContent = ''; await closeRoom(); };
-async function closeRoom() { const c = code; unRoom && unRoom(); unRoom = null; room = null; render(); if (c) await fb.remove('rooms/' + c); }
+async function closeRoom() { stopGameMusic(); const c = code; unRoom && unRoom(); unRoom = null; room = null; render(); if (c) await fb.remove('rooms/' + c); }
 
 /* history & cumulative leaderboard */
 function watchResults() { unRes && unRes(); unRes = fb.on('results', v => { results = v || {}; if (tab === 'hist') hist(); }); }

@@ -33,6 +33,12 @@ export function build(q) {
   const o = shuf([q.i, ...shuf(P.map((_, j) => j).filter(j => j !== q.i)).slice(0, 2)]);
   return { html: q.t === 'phr' ? `「${P[q.i][2]}」<br><small>英文怎麼說？</small>` : esc(P[q.i][0]), opts: o.map(j => P[j][1]), ans: o.indexOf(q.i), one: true };
 }
+/** 老師畫面上「目前題目」的短標籤 */
+export function qLabel(q) {
+  if (q.t === 'pic') return W[q.i][0] + ' → ?';
+  if (q.t === 'phr') return P[q.i][2];
+  return P[q.i][0].replace(/[，,：:]?\s*(你可以說|你要說|說)?[：:]?$/, '').slice(0, 24) + '…';
+}
 
 /** 依分數排名（同分比答錯較少者；完全相同同名次） */
 export function ranked(players) {
@@ -109,3 +115,31 @@ function fakeBackend() {
     cancelOnDisconnect: async p => dis.delete(p)
   };
 }
+
+/* ===== 背景音樂（Jingle Bells、We Wish You a Merry Christmas，兩首都是公共領域，用瀏覽器合成） ===== */
+const P_ = s => s.split(',').map(x => x.trim().split(' '));
+const WV = 'G4 1,G4 .5,A4 .5,G4 .5,F#4 .5,E4 1,E4 1,E4 1,A4 1,A4 .5,B4 .5,A4 .5,G4 .5,F#4 1,D4 1,D4 1,B4 1,B4 .5,C5 .5,B4 .5,A4 .5,G4 1,E4 1,D4 .5,D4 .5,E4 1,A4 1,F#4 1';
+const WR = 'G4 1,G4 1,G4 1,F#4 2,F#4 1,G4 1,F#4 1,E4 1,D4 2,A4 1,B4 1,A4 1,G4 1,D5 1,D4 1,D4 .5,D4 .5,E4 1,A4 1,F#4 1';
+const SONGS = [
+  { name: 'Jingle Bells', beat: .36, bar: 4, pick: 0, hits: [0, 2], hold: 1.6, ticks: [1, 3],
+    mel: P_('E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4'),
+    bass: 'C3 C3 C3 C3 F3 C3 D3 G2 C3 C3 C3 C3 F3 C3 G2 C3'.split(' ') },
+  { name: 'We Wish You a Merry Christmas', beat: .42, bar: 3, pick: 1, hits: [0], hold: 2.5, ticks: [1, 2],
+    mel: P_(`D4 1,${WV},G4 2,D4 1,${WR},G4 2,D4 1,${WV},G4 3`),
+    bass: 'G2 C3 A2 D3 B2 E3 C3 G2 G2 D3 E3 D3 G2 B2 C3 G2 G2 C3 A2 D3 B2 E3 C3 G2'.split(' ') }];
+const hz = n => { const m = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[n[0]] + (n[1] === '#' ? 1 : 0) + 12 * (+n.slice(-1) + 1); return 440 * 2 ** ((m - 69) / 12); };
+let bgm = null, songI = 0;
+function note(f, t, d, type, vol) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + Math.max(d * .95, .15)); o.connect(g).connect(bgm.g); o.start(t); o.stop(t + d + .05); }
+function playSong(t0) {
+  const S = SONGS[songI], B = S.beat; let t = t0;
+  S.mel.forEach(([n, b]) => { const d = b * B; note(hz(n) * (S.bar === 3 ? 2 : 1), t, d, 'triangle', .22); note(hz(n) * (S.bar === 3 ? 4 : 2), t, Math.min(d, .4), 'sine', .05); t += d; });
+  S.bass.forEach((n, i) => { const s = t0 + (S.pick + i * S.bar) * B; S.hits.forEach(k => note(hz(n), s + k * B, B * S.hold, 'sine', .18)); S.ticks.forEach(k => note(2600, s + k * B, .08, 'square', .015)); });
+  bgm.timer = setTimeout(() => { if (!bgm) return; songI = (songI + 1) % SONGS.length; playSong(t + B * 2); }, (t - ac.currentTime - .5) * 1000);
+}
+/** 開或關背景音樂（要在按鈕的點擊裡呼叫，瀏覽器才允許出聲）；回傳目前是否開著 */
+export function setMusic(on) {
+  if (bgm) { clearTimeout(bgm.timer); const g = bgm.g; try { g.gain.setTargetAtTime(0, ac.currentTime, .1); } catch (e) { } setTimeout(() => g.disconnect(), 400); bgm = null; }
+  if (on) { try { ac = ac || new AudioContext(); ac.resume(); bgm = { g: ac.createGain() }; bgm.g.gain.value = .45; bgm.g.connect(ac.destination); playSong(ac.currentTime + .1); } catch (e) { bgm = null; } }
+  return !!bgm;
+}
+export const musicOn = () => !!bgm;

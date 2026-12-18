@@ -61,7 +61,7 @@
 <div class="fx" id="fx"></div>
 
 <script type="module">
-import { $, esc, deck, build, RULES, ranked, medal, tone, cleanName, connect, configReady, MAX_PLAYERS } from './common.js';
+import { $, esc, deck, build, qLabel, RULES, ranked, medal, tone, cleanName, connect, configReady, MAX_PLAYERS } from './common.js';
 
 const show = id => ['sJoin','sLobby','sGame','sEnd','sGone'].forEach(s => $(s).style.display = s === id ? 'block' : 'none');
 const qs = new URLSearchParams(location.search);
@@ -165,7 +165,8 @@ function stopGame() { clearInterval(cdTimer); clearInterval(clockTimer); $('cd')
 
 function next() {
   if (G.k >= G.d.length) { G.d = deck(); G.k = 0; }
-  G.q = build(G.d[G.k++]);
+  const it = G.d[G.k++]; G.q = build(it);
+  if (room && room.status === 'playing' && !G.done) save({ cq: qLabel(it) });
   $('gQ').innerHTML = G.q.html;
   $('gOp').className = 'op' + (G.q.one ? ' one' : '');
   $('gOp').innerHTML = G.q.opts.map((t, j) => `<button class="ob" type="button" data-o="${j}">${esc(t)}</button>`).join('');

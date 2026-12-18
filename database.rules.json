@@ -10,7 +10,8 @@
             ".validate": "newData.hasChildren(['name','score','wrong']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 12 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 300 && newData.child('wrong').isNumber() && newData.child('wrong').val() >= 0 && newData.child('wrong').val() <= 1000",
             "fin": { ".validate": "newData.isNumber()" },
             "joinedAt": { ".validate": "newData.isNumber()" },
-            "$other": { ".validate": "$other == 'name' || $other == 'score' || $other == 'wrong' || $other == 'fin' || $other == 'joinedAt'" }
+            "cq": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "$other": { ".validate": "$other == 'name' || $other == 'score' || $other == 'wrong' || $other == 'fin' || $other == 'joinedAt' || $other == 'cq'" }
           }
         }
       }
