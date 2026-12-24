@@ -337,6 +337,8 @@ button,.lb,.isllb,.card,.av,.pad button{touch-action:manipulation;-webkit-tap-hi
 .bzb.cur{box-shadow:0 0 0 6px #fff,0 0 40px #fff}
 .bzo{font-size:clamp(17px,1.7vw,24px);color:#fff;width:100%}
 .pgok{margin:0;color:#1f7a45;font-weight:700;width:100%}
+.bzhead{flex-wrap:wrap}
+.lvbar{flex:1 0 100%;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 14px;border-radius:12px;background:#fffdf8;color:#2a211c;font-size:16px}.lvbar.on{color:#1f7a45}.lvbar.bad{border:3px solid #d23a3a}.lvbar button{min-height:44px}#lvin{background:#a71f2a;color:#fff;font-weight:800}
 .lvp{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;margin:0 0 14px;border:2px dashed #cdb99a;border-radius:16px;background:#fffdf8;color:#2a211c}.lvp.on{border:2px solid #2f9a5b}.lvp>b{font-size:19px}.lvwho{display:flex;flex-wrap:wrap;gap:6px 12px;width:100%;font-size:16px;color:#6b5f55}.lvwho .on{color:#1f7a45;font-weight:700}.lverr{margin:0;color:#b3242b;font-weight:700;width:100%}
 .lvscr{position:fixed;inset:0;z-index:70;background:#1c1716;color:#fff;display:flex;flex-direction:column;gap:12px;padding:12px;overflow:auto;-webkit-user-select:none;user-select:none}.lvscr[hidden]{display:none}.lvscr .lverr{color:#ffb3a8}
 .lvh{display:flex;align-items:center;gap:12px}.lvh svg{border-radius:50%;background:#fff}.lvh>b{font-size:26px}.lvpt{color:#f2c230;font-weight:800;font-size:22px}.lvh button{margin-left:auto}.lvscr .lvh button,.lvscr #lvp{min-height:46px;background:#fffdf8;border-color:#e2d3bd;color:#2a211c;font-size:17px}
@@ -559,7 +561,7 @@ const LIVE_CFG={
 const LIVE_URL='https://pei520830-sudo.github.io/xmas-english/ww7.html';
 const LIVE_T='pei520830@gmail.com',LIVE_ROOM='rooms/WW7QUIZ';
 const LIVE_OK=(()=>{try{return !!window.__LIVE_BE||(!IN_CLAUDE&&!GAS()&&/^https?:$/.test(location.protocol)&&!/googleusercontent/.test(location.hostname))}catch(_){return false}})();
-const LV={be:null,on:false,busy:false,msg:'',sid:'',last:'',pl:{},round:'0', si:null,pub:null,uid:'',joined:'',goAt:0,goR:'',buzz:'',foul:'',ms:0,quick:false,conn:true,off:[]};
+const LV={be:null,on:false,busy:false,msg:'',sid:'',last:'',pl:{},round:'0', si:null,pub:null,uid:'',joined:'',goAt:0,goR:'',buzz:'',foul:'',ms:0,quick:false,want:false,conn:true,off:[]};
 const lvId=()=>Date.now().toString(36);
 async function lvBE(){if(LV.be)return LV.be;if(window.__LIVE_BE)return LV.be=window.__LIVE_BE;
  const b='https://www.gstatic.com/firebasejs/10.12.2/';const [a,A,D]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-database.js'].map(x=>import(b+x)));
@@ -570,13 +572,14 @@ async function lvBE(){if(LV.be)return LV.be;if(window.__LIVE_BE)return LV.be=win
   set:(p,v)=>D.set(r(p),v),on:(p,cb,er)=>D.onValue(r(p),s=>cb(s.val()),er||(()=>{})),conn:cb=>D.onValue(r('.info/connected'),s=>cb(!!s.val())),bye:p=>D.onDisconnect(r(p)).remove()}}
 const lvErr=e=>{const c=String(e&&(e.code||e.message)||e);return /popup-blocked/.test(c)?'瀏覽器擋住了登入視窗，請允許彈出式視窗後再按一次。':/popup-closed|cancelled/.test(c)?'登入視窗已關閉，請再按一次。':/unauthorized-domain/.test(c)?'Firebase 還沒允許這個網址。請到 Firebase → Authentication → 設定 → 已授權網域，加入這個網站的網域。':/permission/i.test(c)?'資料庫拒絕連線，請確認是用 '+LIVE_T+' 登入。':'連線失敗，請檢查網路後再試（'+c.slice(0,80)+'）'};
 // ---- 老師端 ----
-async function lvOpen(){if(LV.busy||LV.on)return;LV.busy=true;LV.msg='';clDraw();
+async function lvOpen(){if(LV.busy||LV.on)return;LV.busy=true;LV.msg='';lvRe();
  try{const be=await lvBE();const em=await be.teacher();if(em!==LIVE_T)throw new Error('permission');
   LV.sid=lvId();LV.pl={};await be.set(LIVE_ROOM,{status:'lobby',pub:lvPub()});LV.on=true;LV.last='';
   LV.off.push(be.on(LIVE_ROOM+'/players',v=>{LV.pl=v&&typeof v==='object'?v:{};lvTake()}));
   LV.off.push(be.conn(c=>{const back=c&&!LV.conn;LV.conn=c;if(back){LV.last='';lvPush()}}))}
  catch(e){LV.msg=lvErr(e);LV.on=false}
- LV.busy=false;clDraw()}
+ LV.busy=false;lvRe()}
+function lvRe(){clDraw();const b=document.getElementById('bz');if(b&&!b.hidden)bzDraw()}
 function lvClose(){if(!LV.on)return;LV.on=false;LV.off.forEach(f=>{try{f&&f()}catch(_){}});LV.off=[];LV.pl={};try{LV.be.set(LIVE_ROOM,{status:'lobby',pub:{open:false,sid:LV.sid}}).catch(()=>{})}catch(_){}}
 function lvPub(){const q=CL.tab==='quiz'?CL.q:null,o=BZ.order[BZ.cur];const act=BZ.mode==='class';
  return {open:true,sid:LV.sid,unit:U[CL.unit].n,names:users.list.map(s=>s.name),pts:CL.pts.slice(),phase:act?BZ.phase:'idle',round:LV.round,cur:act&&o?o.i:-1,
@@ -590,7 +593,10 @@ function lvTake(){let ch=false;for(const p of Object.values(LV.pl)){const [r,is,
   if(k!=='B'||BZ.phase!=='go'||BZ.fouls.includes(i)||BZ.order.some(o=>o.i===i))continue;
   bzAdd(i,BZ.t0+Math.max(80,Math.min(60000,Number(p.fin)||60000)));ch=true}
  const b=document.getElementById('bz'),n=[...lvSeen()].join();if(b&&!b.hidden){if(ch||n!==LV.seen)bzDraw()}else if(n!==LV.seen&&CL.tab==='quiz')clDraw();LV.seen=n}
-function lvPanel(){if(!LIVE_OK)return `<div class="lvp"><b>學生平板搶答</b><span class="clnote">這個網址只能在這台裝置上搶答。要讓學生的平板同步出現題目和搶答按鈕，老師和學生都要改用「即時版」網址（老師要在那裡重新輸入老師密碼）。</span><a class="go btnlink" href="${LIVE_URL}" target="_blank" rel="noopener">開啟即時版搶答</a><span class="clnote en" style="overflow-wrap:anywhere;user-select:all">${LIVE_URL}</span></div>`;
+function lvBar(){if(!LIVE_OK)return '';if(BZ.mode!=='class')return '<div class="lvbar">這是單機搶答板，學生平板不會同步。要讓學生用平板搶答，請從「老師管理 → 開始上課 → 全班搶答」開啟。</div>';
+ if(!LV.on)return `<div class="lvbar bad"><b>學生平板還沒連線</b><button data-bzc="lvon"${LV.busy?' disabled':''}>${LV.busy?'連線中…':'開啟學生平板連線'}</button>${LV.msg?`<span>${esc(LV.msg)}</span>`:'<span>用老師的 Google 帳號登入後，學生才會看到搶答鍵。</span>'}</div>`;
+ return `<div class="lvbar on"><b>學生平板已連線 ${lvSeen().size} / ${N} 人</b>${LV.conn?'':'<span>網路中斷，正在重新連線…</span>'}${LV.msg?`<span>${esc(LV.msg)}</span>`:''}</div>`}
+function lvPanel(){if(LIVE_OK&&!LV.be)lvBE().catch(()=>{});if(!LIVE_OK)return `<div class="lvp"><b>學生平板搶答</b><span class="clnote">這個網址只能在這台裝置上搶答。要讓學生的平板同步出現題目和搶答按鈕，老師和學生都要改用「即時版」網址（老師要在那裡重新輸入老師密碼）。</span><a class="go btnlink" href="${LIVE_URL}" target="_blank" rel="noopener">開啟即時版搶答</a><span class="clnote en" style="overflow-wrap:anywhere;user-select:all">${LIVE_URL}</span></div>`;
  if(!LV.on)return `<div class="lvp"><b>學生平板搶答</b><button class="go" data-cl="lvon"${LV.busy?' disabled':''}>${LV.busy?'連線中…':'開啟學生平板連線'}</button><span class="clnote">第一次要用老師的 Google 帳號登入。學生打開同一個網址，按「加入全班搶答」。</span>${LV.msg?`<p class="lverr">${esc(LV.msg)}</p>`:''}</div>`;
  const s=lvSeen();return `<div class="lvp on"><b>學生平板已連線 ${s.size} / ${N} 人</b><button data-cl="lvoff">結束連線</button><div class="lvwho">${users.list.map((u,i)=>`<span class="${s.has(i)?'on':''}">${s.has(i)?'●':'○'} ${esc(u.name)}</span>`).join('')}</div>${LV.conn?'':'<p class="lverr">網路中斷，正在重新連線…</p>'}${LV.msg?`<p class="lverr">${esc(LV.msg)}</p>`:''}</div>`}
 // ---- 學生端 ----
@@ -604,7 +610,7 @@ async function lvJoin(i,quick){if(!LIVE_OK||i==null)return;if(LV.si===i&&(LV.qui
   LV.off.push(be.conn(c=>{const back=c&&!LV.conn;LV.conn=c;if(back&&LV.pub)lvSend('0','J',0);lvDraw()}))}
  catch(e){LV.serr=lvErr(e);lvDraw()}}
 function lvLeave(){if(LV.si===null)return;const ps=LV.joined;LV.off.forEach(f=>{try{f&&f()}catch(_){}});LV.off=[];if(ps&&LV.uid)try{LV.be.set(LIVE_ROOM+'/players/'+LV.uid,null).catch(()=>{})}catch(_){}
- LV.si=null;LV.pub=null;LV.joined='';LV.quick=false;LV.hide='';const e=document.getElementById('lv');if(e)e.hidden=true}
+ LV.si=null;LV.pub=null;LV.joined='';LV.quick=false;LV.want=false;LV.hide='';const e=document.getElementById('lv');if(e)e.hidden=true}
 function lvSend(r,k,ms){const p=LIVE_ROOM+'/players/'+LV.uid;if(k==='J')try{LV.be.bye(p)}catch(_){}
  return LV.be.set(p,{name:String(users.list[LV.si].name).slice(0,12)||'?',score:0,wrong:0,fin:Math.round(ms),joinedAt:Date.now(),cq:`${r}|${LV.si}|${k}`}).then(()=>{if(LV.serr){LV.serr='';lvDraw()}},e=>{if(k==='B')LV.buzz='';LV.serr=lvErr(e);lvDraw()})}
 function lvHit(){const p=LV.pub;if(!p||LV.foul===p.round||LV.buzz===p.round)return;
@@ -612,11 +618,11 @@ function lvHit(){const p=LV.pub;if(!p||LV.foul===p.round||LV.buzz===p.round)retu
  if(p.phase!=='go')return;LV.ms=LV.goAt?performance.now()-LV.goAt:80;LV.buzz=p.round;bzTone(LV.si,'first');try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}lvSend(p.round,'B',LV.ms);lvDraw()}
 function lvDraw(){let el=document.getElementById('lv');if(!el){el=document.createElement('div');el.id='lv';el.className='lvscr';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-label','全班搶答');document.body.appendChild(el);
   el.addEventListener('pointerdown',e=>{if(e.target.closest('#lvb')){e.preventDefault();lvHit()}});el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.id==='lvb'){e.preventDefault();if(!e.repeat)lvHit()}});
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lvx'){if(LV.quick)lvLeave();else{LV.hide=LV.pub?LV.pub.sid:'';lvDraw()}}if(b.id==='lvp'&&LV.pub&&LV.pub.q)say(LV.pub.q.play||LV.pub.q.q)})}
- const p=LV.pub,i=LV.si;if(i===null||(!p&&!LV.quick)||(p&&LV.hide===p.sid)){el.hidden=true;return}el.hidden=false;
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lvx'){if(LV.quick)lvLeave();else{LV.want=false;LV.hide=LV.pub?LV.pub.sid:'';lvDraw()}}if(b.id==='lvp'&&LV.pub&&LV.pub.q)say(LV.pub.q.play||LV.pub.q.q)})}
+ const p=LV.pub,i=LV.si;if(i===null||(!p&&!LV.quick&&!LV.want)||(p&&LV.hide===p.sid)){el.hidden=true;return}el.hidden=false;
  const nm=users.list[i].name,A=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
  const head=`<div class="lvh">${avatar(i,56)}<b class="en">${esc(nm)}</b>${p?`<span class="lvpt">${Number(A(p.pts)[i])||0} 分</span>`:''}<button id="lvx">離開</button></div>`;const er=LV.serr?`<p class="lverr">${esc(LV.serr)}</p>`:!LV.conn?'<p class="lverr">網路中斷，正在重新連線…</p>':'';
- if(!p){el.innerHTML=head+er+'<div class="lvq"><b>等老師開始搶答…</b><small>老師開啟後，題目會自動出現在這裡。</small></div><div></div>';return}
+ if(!p){el.innerHTML=head+er+'<div class="lvq"><b>等老師開啟搶答…</b><small>不用離開這個畫面。老師按「開啟學生平板連線」後，題目和搶答鍵會自動啟用。</small></div><button id="lvb" class="wait" aria-disabled="true"><b>搶答鍵</b><small>等老師開啟後才能按</small></button>';return}
  const q=p.q,ord=A(p.order),k=ord.findIndex(o=>o.i===i),ph=p.phase,foul=LV.foul===p.round&&LV.foul!=='',hit=LV.buzz===p.round||k>=0,who=n=>esc(String(A(p.names)[n]||''));
  const mine=p.cur===i;let c='wait',t='看題目，準備搶答',s='老師按「開始搶答」後才能按';
  if(!q&&ph==='idle'){t='等老師出題…';s=''}
@@ -628,6 +634,7 @@ function lvDraw(){let el=document.getElementById('lv');if(!el){el=document.creat
  if(ph==='scored'){c=mine?'win':'wait';t=mine?'答對了！+1 分':`${who(p.cur)} 答對了！`;s=k>=0&&!mine?`你是第 ${k+1} 名`:''}
  el.innerHTML=head+er+`<div class="lvq">${q?`<small>${esc(p.unit||'')}｜${esc(q.t||'')}</small>${q.q?`<b class="en">${esc(q.q)}</b>`:''}${q.play||/[a-z]{2}/i.test(q.q||'')?`<button id="lvp">聽${q.play?'題目':'一聽'}</button>`:''}${A(q.opts).length?`<ol>${A(q.opts).map((o,j)=>`<li class="${q.a&&o===q.a?'ok':''}"><i>${'ABCD'[j]||''}</i><span class="en">${esc(o)}</span></li>`).join('')}</ol>`:''}${q.a?`<p class="lva">答案：<span class="en">${esc(q.a)}</span></p>`:''}`:'<b>等老師出題…</b>'}</div>
  <button id="lvb" class="${c}" aria-live="polite"><b>${t}</b><small>${s}</small></button>`}
+function lvShow(){if(me===null)return;const bad=LV.serr;if(bad||LV.si!==me){lvLeave();lvJoin(me)}LV.want=true;LV.hide='';lvDraw()}
 function lvPick(){ov.innerHTML=`<div class="lg"><div class="weave thin"></div><div class="lgin"><h2>加入全班搶答</h2><p>點你的角色</p><div class="avs">${users.list.map((u,i)=>`<button class="av" data-lv="${i}">${avatar(i,96)}<b class="en">${esc(u.name)}</b></button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:18px"><button id="lvback">返回</button></div></div></div>`;
  ov.onclick=e=>{const a=e.target.closest('[data-lv]');if(a)lvJoin(+a.dataset.lv,true);if(e.target.id==='lvback'){lvLeave();bindLogin()}}}
 
@@ -992,7 +999,7 @@ function clClick(e){const b=e.target.closest('button');if(!b)return;const d=b.da
  if(a==='tgo'){if(CL.tRun){CL.tRun=false;clearInterval(CL.tInt)}else{if(!CL.tLeft)CL.tLeft=CL.tTotal;CL.tDone=false;CL.tRun=true;clearInterval(CL.tInt);CL.tInt=setInterval(clTick,1000)}clDraw();return}
  if(a==='treset'){CL.tRun=false;clearInterval(CL.tInt);CL.tLeft=0;CL.tDone=false;clDraw();return}
  if(a==='resetPts'){if(!CL.confirmReset){CL.confirmReset=true;clDraw();return}CL.pts=CL.pts.map(()=>0);CL.confirmReset=false;clSave();clDraw();return}
- if(a==='buzz'){bzOpen('class');return}
+ if(a==='buzz'){bzOpen('class');if(LIVE_OK&&!LV.on)lvOpen();return}
  if(a==='show'){openShow(0);return}if(a==='showAuto'){openShow(0);shAuto(true);return}}
 function clChange(e){if(e.target.id==='clUnit'){CL.unit=+e.target.value;CL.q=null;CL.deckMsg='';clDraw()}if(e.target.id==='noRep'){CL.noRep=e.target.checked;clDraw()}}
 document.addEventListener('keydown',e=>{const el=document.getElementById('cls');if(!el||el.hidden)return;const sh=document.getElementById('show');if(sh&&!sh.hidden)return;const bzE=document.getElementById('bz');if(bzE&&!bzE.hidden){if(e.key==='Escape')bzClose();if(e.key===' '&&(BZ.phase==='idle'||BZ.phase==='done'||BZ.phase==='scored')){e.preventDefault();bzStart()}return}
@@ -1019,7 +1026,7 @@ function bzDown(e){const b=e.target.closest('[data-bz]');if(!b)return;e.preventD
  bzAdd(i,now);bzDraw()}
 function bzAdd(i,t){BZ.order.push({i,t});BZ.order.sort((a,b)=>a.t-b.t);bzTone(i,BZ.order.length===1?'first':'');if(BZ.order.length===1)BZ.tmr=setTimeout(()=>{BZ.phase='done';bzDraw()},1500)}
 function bzClick(e){const b=e.target.closest('[data-bzc]');if(!b)return;const a=b.dataset.bzc;
- if(a==='start')bzStart();if(a==='close')bzClose();
+ if(a==='lvon'){lvOpen();return}if(a==='start')bzStart();if(a==='close')bzClose();
  if(a==='ok'){const w=BZ.order[BZ.cur];if(w){CL.pts[w.i]+=1;clSave();chime('ok')}BZ.phase='scored';bzDraw()}
  if(a==='nextp'){if(BZ.cur<BZ.order.length-1){BZ.cur++;bzDraw()}}
  if(a==='newq'){clearTimeout(BZ.tmr);BZ.phase='idle';BZ.order=[];BZ.fouls=[];BZ.cur=0;clNewQ();bzDraw()}if(a==='reveal'&&CL.q){CL.qShow=!CL.qShow;if(CL.qShow)say(CL.q.sayA||CL.q.say||'');bzDraw()}if(a==='play'&&CL.q&&CL.q.play)say(CL.q.play)}
@@ -1028,7 +1035,7 @@ function bzDraw(){if(BZ.mode==='class')lvPush();const el=document.getElementById
  const msg=ph==='idle'?'按「開始搶答」，聽到「搶！」再按':ph==='ready'?'準備……還不能按！':ph==='go'?(first?'記錄其他人中……':'搶！'):'';
  const q=BZ.mode==='class'&&CL.q?`<div class="bzq"><span class="qt">${esc(CL.q.t)}</span>${CL.q.play?'<button data-bzc="play">播放題目</button>':`<b class="en">${esc(CL.q.q)}</b>`}${CL.q.opts?`<span class="bzo en">${CL.q.opts.map((o,i)=>'ABCD'[i]+'. '+esc(o)).join('　')}</span>`:''}${CL.qShow?`<b class="en bza">${esc(CL.q.a)}</b>`:''}</div>`:'';
  const cur=ord[BZ.cur];
- el.innerHTML=`<div class="bzhead"><b>搶答板</b>${q}<div class="bzctl">${BZ.mode==='class'?`<button data-bzc="newq">出新題</button>${CL.q?`<button data-bzc="reveal">${CL.qShow?'藏答案':'公布答案'}</button>`:''}`:''}${ph==='ready'||ph==='go'?'':'<button class="go" data-bzc="start">開始搶答</button>'}<button data-bzc="close">關閉</button></div></div>
+ el.innerHTML=`<div class="bzhead">${lvBar()}<b>搶答板</b>${q}<div class="bzctl">${BZ.mode==='class'?`<button data-bzc="newq">出新題</button>${CL.q?`<button data-bzc="reveal">${CL.qShow?'藏答案':'公布答案'}</button>`:''}`:''}${ph==='ready'||ph==='go'?'':'<button class="go" data-bzc="start">開始搶答</button>'}<button data-bzc="close">關閉</button></div></div>
  <div class="bzmsg ${ph}">${msg}${(ph==='done'||ph==='scored')&&cur?`<span class="bzwin">${avatar(cur.i,54)}${BZ.cur?'換':''}<b>${esc(users.list[cur.i].name)}</b> 回答！</span>`:''}${(ph==='done'||ph==='scored')&&!first?'沒有人搶答':''}
   ${ph==='done'&&cur&&BZ.mode==='class'?`<button class="go" data-bzc="ok">答對 +1</button>${BZ.cur<ord.length-1?`<button data-bzc="nextp">答錯，換第 ${BZ.cur+2} 名</button>`:''}`:''}${ph==='scored'?'<span class="bzok">已加 1 分</span>':''}</div>
  <div class="bzgrid">${users.list.map((s,i)=>{const r=rank[i],foul=BZ.fouls.includes(i);return `<button data-bz="${i}" class="bzb${r===0?' first':''}${r>0?' late':''}${foul?' foul':''}${cur&&cur.i===i&&(ph==='done'||ph==='scored')?' cur':''}" style="--c:${BZC[i%BZC.length]}" aria-label="${esc(s.name)} 搶答">
@@ -1148,8 +1155,9 @@ async function tbChange(e){const t=e.target;
  if(t.id==='vfiles'&&t.files&&t.files.length){let n=0;for(const f of t.files){if(f.size>8*1024*1024)continue;if(await voSave(f))n++}teacher('voice');tbMsg('已加入 '+n+' 個音檔');return}
  if(t.id==='rfile'&&t.files&&t.files[0]){if(t.files[0].size>20*1024*1024){tbMsg('檔案太大',true);return}const txt=await t.files[0].text();ov.querySelector('#rtext').value=txt;TB.restore=null;tbMsg('已讀取備份檔，請按「還原備份」')}}
 function whoami(){if(me===null){if(!LV.quick)lvLeave()}else lvJoin(me);const w=document.getElementById('who');if(me===null){w.innerHTML='';return}
- w.innerHTML=`<span class="me">${avatar(me,44)}<b class="en">${esc(users.list[me].name)}</b></span><button id="swap" class="swapb">切換學生</button>${cloudOn()?`<button id="sync" class="syncb">同步進度</button><span id="syncst" class="syncst${CL_ST.bad?' bad':''}" role="status">${esc(CL_ST.t)}</span>`:''}${LIVE_OK?`<span id="pgst" class="syncst${PG.bad?' bad':''}" role="status">${esc(PG.st)}</span>`:''}<button id="code">我的進度碼</button><button id="out">登出</button>`}
+ w.innerHTML=`<span class="me">${avatar(me,44)}<b class="en">${esc(users.list[me].name)}</b></span><button id="swap" class="swapb">切換學生</button>${LIVE_OK?'<button id="lvin" class="go">全班搶答</button>':''}${cloudOn()?`<button id="sync" class="syncb">同步進度</button><span id="syncst" class="syncst${CL_ST.bad?' bad':''}" role="status">${esc(CL_ST.t)}</span>`:''}${LIVE_OK?`<span id="pgst" class="syncst${PG.bad?' bad':''}" role="status">${esc(PG.st)}</span>`:''}<button id="code">我的進度碼</button><button id="out">登出</button>`}
 document.getElementById('who').addEventListener('click',e=>{
+ if(e.target.id==='lvin'){lvShow();return}
  if(e.target.id==='out')logout();
  if(e.target.id==='swap'){SWAPMSG=`${users.list[me].name} 的進度已儲存並登出。請下一位同學選自己的角色、輸入自己的密碼。`;try{speechSynthesis.cancel()}catch(_){}if(PJ.on)setProj(false);logout()}
  if(e.target.id==='sync'&&me!==null){const who=me;cloudStatus('同步中…');cloudPush(who).then(r=>{
