@@ -336,6 +336,7 @@ button,.lb,.isllb,.card,.av,.pad button{touch-action:manipulation;-webkit-tap-hi
 .bzb.first{border-color:#f2c230!important;box-shadow:0 0 0 6px #f2c230,0 0 40px #f2c230;animation:bzpop .4s}.bzb.late{filter:saturate(.6) brightness(.8)}.bzb.foul{filter:grayscale(1) brightness(.6)}
 .bzb.cur{box-shadow:0 0 0 6px #fff,0 0 40px #fff}
 .bzo{font-size:clamp(17px,1.7vw,24px);color:#fff;width:100%}
+.pgok{margin:0;color:#1f7a45;font-weight:700;width:100%}
 .lvp{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;margin:0 0 14px;border:2px dashed #cdb99a;border-radius:16px;background:#fffdf8;color:#2a211c}.lvp.on{border:2px solid #2f9a5b}.lvp>b{font-size:19px}.lvwho{display:flex;flex-wrap:wrap;gap:6px 12px;width:100%;font-size:16px;color:#6b5f55}.lvwho .on{color:#1f7a45;font-weight:700}.lverr{margin:0;color:#b3242b;font-weight:700;width:100%}
 .lvscr{position:fixed;inset:0;z-index:70;background:#1c1716;color:#fff;display:flex;flex-direction:column;gap:12px;padding:12px;overflow:auto;-webkit-user-select:none;user-select:none}.lvscr[hidden]{display:none}.lvscr .lverr{color:#ffb3a8}
 .lvh{display:flex;align-items:center;gap:12px}.lvh svg{border-radius:50%;background:#fff}.lvh>b{font-size:26px}.lvpt{color:#f2c230;font-weight:800;font-size:22px}.lvh button{margin-left:auto}.lvscr .lvh button,.lvscr #lvp{min-height:46px;background:#fffdf8;border-color:#e2d3bd;color:#2a211c;font-size:17px}
@@ -518,7 +519,7 @@ async function cloudPush(i){const cfg=cloudCfg();if(i==null||i<0)return {ok:fals
   await fetch(cfg.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(pay),signal:ctl.signal});clearTimeout(to);return {ok:true,mode:'fetch'}}
  catch(e){return {ok:false,why:'blocked',link}}}
 let CL_T=null;
-function cloudAuto(){if(me===null||!cloudOn()||!cloudCfg().auto)return;clearTimeout(CL_T);const who=me;
+function cloudAuto(){pgAuto();if(me===null||!cloudOn()||!cloudCfg().auto)return;clearTimeout(CL_T);const who=me;
  CL_T=setTimeout(async()=>{cloudStatus('同步中…');const r=await cloudPush(who);
   if(r.ok)cloudStatus('已同步 '+stamp().slice(11));else if(r.why==='blocked')cloudStatus('未同步：請按「同步進度」',true);else if(r.why==='server')cloudStatus('雲端回應錯誤',true)},1200)}
 function cloudPullUrl(){const cfg=cloudCfg();return cfg.url?cloudLink(cfg.url,{a:'list',k:cfg.key,view:'html'}):''}
@@ -538,7 +539,7 @@ function recordRun(kind,id,right,total,wrongKeys,isRetry,ex){if(me===null||!tota
  p.log.push({ts:Date.now(),d:stamp(),id,k:kind,c:right,n:total,s:pct,sec:ex.sec||0,rt:isRetry?1:0,a:ex.asked||[],w:ex.wrong||[]});if(p.log.length>200)p.log.splice(0,p.log.length-200);
  if(!isRetry){const m={q:'best',f:'fb',r:'rb'}[kind];if(!(p[m][id]>=pct))p[m][id]=pct}
  const t=p.tries[id]||(p.tries[id]={q:0,f:0,r:0});t[kind]=(t[kind]||0)+1;p.last=today();
- wrongKeys.forEach(k=>{p.wrong[k]=(p.wrong[k]||0)+1});if(kind==='q')setTimeout(cloudAuto,0);
+ wrongKeys.forEach(k=>{p.wrong[k]=(p.wrong[k]||0)+1});setTimeout(kind==='q'?cloudAuto:pgAuto,0);
  const ks=Object.keys(p.wrong);if(ks.length>150)ks.sort((a,b)=>p.wrong[a]-p.wrong[b]).slice(0,ks.length-150).forEach(k=>delete p.wrong[k]);
  saveAll()}
 let stars=me!==null?prog[me].stars:{};
@@ -565,6 +566,7 @@ async function lvBE(){if(LV.be)return LV.be;if(window.__LIVE_BE)return LV.be=win
  const app=a.initializeApp(LIVE_CFG),auth=A.getAuth(app),db=D.getDatabase(app),r=p=>D.ref(db,p);await auth.authStateReady();
  return LV.be={teacher:async()=>{const u=auth.currentUser;if(u&&u.email===LIVE_T)return u.email;return (await A.signInWithPopup(auth,new A.GoogleAuthProvider())).user.email},
   student:async()=>{if(!auth.currentUser)await A.signInAnonymously(auth);return auth.currentUser.uid},
+  isTeacher:()=>!!auth.currentUser&&auth.currentUser.email===LIVE_T,get:async p=>(await D.get(r(p))).val(),
   set:(p,v)=>D.set(r(p),v),on:(p,cb,er)=>D.onValue(r(p),s=>cb(s.val()),er||(()=>{})),conn:cb=>D.onValue(r('.info/connected'),s=>cb(!!s.val())),bye:p=>D.onDisconnect(r(p)).remove()}}
 const lvErr=e=>{const c=String(e&&(e.code||e.message)||e);return /popup-blocked/.test(c)?'瀏覽器擋住了登入視窗，請允許彈出式視窗後再按一次。':/popup-closed|cancelled/.test(c)?'登入視窗已關閉，請再按一次。':/unauthorized-domain/.test(c)?'Firebase 還沒允許這個網址。請到 Firebase → Authentication → 設定 → 已授權網域，加入這個網站的網域。':/permission/i.test(c)?'資料庫拒絕連線，請確認是用 '+LIVE_T+' 登入。':'連線失敗，請檢查網路後再試（'+c.slice(0,80)+'）'};
 // ---- 老師端 ----
@@ -628,6 +630,24 @@ function lvDraw(){let el=document.getElementById('lv');if(!el){el=document.creat
  <button id="lvb" class="${c}" aria-live="polite"><b>${t}</b><small>${s}</small></button>`}
 function lvPick(){ov.innerHTML=`<div class="lg"><div class="weave thin"></div><div class="lgin"><h2>加入全班搶答</h2><p>點你的角色</p><div class="avs">${users.list.map((u,i)=>`<button class="av" data-lv="${i}">${avatar(i,96)}<b class="en">${esc(u.name)}</b></button>`).join('')}</div><div class="row" style="justify-content:center;margin-top:18px"><button id="lvback">返回</button></div></div></div>`;
  ov.onclick=e=>{const a=e.target.closest('[data-lv]');if(a)lvJoin(+a.dataset.lv,true);if(e.target.id==='lvback'){lvLeave();bindLogin()}}}
+
+// ===== 練習進度自動備份（每位學生、每台裝置各一格；只有老師讀得到全班）=====
+const PG={T:null,st:'',bad:false,busy:false,msg:'',err:false,last:0,at:''};
+function pgSt(t,bad){PG.st=t;PG.bad=!!bad;const e=document.getElementById('pgst');if(e){e.textContent=t;e.className='syncst'+(bad?' bad':'')}}
+function pgAuto(ms){if(!LIVE_OK||me===null)return;const i=me;const p=prog[i];if(!p.log.length&&!Object.keys(p.stars).length)return;clearTimeout(PG.T);pgSt('備份中…');
+ PG.T=setTimeout(async()=>{const slow=setTimeout(()=>{if(me===i)pgSt('網路不穩，連上後會自動備份',true)},8000);
+  try{const be=await lvBE(),uid=await be.student();await be.set('ww7progress/'+i+'/'+uid,{n:String(users.list[i].name).slice(0,20),at:Date.now(),code:codeFor(i,'cloud')});clearTimeout(slow);if(me===i)pgSt('已自動備份 '+stamp().slice(11))}
+  catch(e){clearTimeout(slow);if(me===i)pgSt(/permission/i.test(String(e&&(e.code||e.message)))?'自動備份還沒開通':'還沒備份，下次練習會再試',true)}},ms||1200)}
+function pgPanel(){if(!LIVE_OK)return '';return `<div class="lvp pgp"><b>學生自動備份</b><button class="go" id="pgpull"${PG.busy?' disabled':''}>${PG.busy?'讀取中…':'更新全班進度'}</button><span class="clnote">${PG.at?'上次更新：'+esc(PG.at)+'。':''}學生每次練習完會自動備份，按這裡就能把最新進度合併到這台裝置。</span>${PG.msg?`<p class="${PG.err?'lverr':'pgok'}">${esc(PG.msg)}</p>`:''}</div>`}
+async function pgPull(ask){if(!LIVE_OK||PG.busy)return;const sec=TB.sec;const redraw=()=>{if(!ov.hidden&&ov.classList.contains('tbmode')&&(TB.sec==='dash'||TB.sec==='data'))teacher()};
+ try{if(!ask){const be=await lvBE();if(!be.isTeacher||!be.isTeacher())return}
+  PG.busy=true;PG.msg='';redraw();const be=await lvBE();if(await be.teacher()!==LIVE_T)throw new Error('permission');
+  const all=await be.get('ww7progress')||{};const who=new Set();let bad=0;
+  for(const byU of Object.values(all))for(const x of Object.values(byU||{})){try{who.add(mergeCode(JSON.parse(decodeURIComponent(escape(atob(String(x&&x.code||'')))))))}catch(_){bad++}}
+  saveAll();PG.at=stamp();PG.last=Date.now();PG.err=false;const miss=users.list.filter((u,i)=>!who.has(i)).map(u=>u.name);
+  PG.msg=who.size?`已合併 ${who.size} 位學生的進度。${miss.length?'還沒有備份的：'+miss.join('、'):'全班都有備份。'}${bad?`（${bad} 筆看不懂，已略過）`:''}`:'目前還沒有學生的自動備份。'}
+ catch(e){PG.err=true;PG.msg=/permission/i.test(String(e&&(e.code||e.message)))?'讀不到備份：請確認用 '+LIVE_T+' 登入，而且 Firebase 規則已經更新。':lvErr(e)}
+ PG.busy=false;redraw()}
 const ov=document.getElementById('ov');
 let SWAPMSG='';
 function showLogin(){
@@ -650,14 +670,14 @@ function pinPad(title,face,onOk){
   if(code.length<4){code+=d;draw()}
   if(code.length===4){if(onOk(code))return;code='';setTimeout(()=>draw('密碼不對，再試一次'),150)}};
 }
-function login(i){me=i;stars=prog[i].stars;try{sessionStorage.setItem('ww7me',i)}catch(e){}ov.hidden=true;ov.innerHTML='';whoami();drawMap();render()}
+function login(i){me=i;stars=prog[i].stars;try{sessionStorage.setItem('ww7me',i)}catch(e){}ov.hidden=true;ov.innerHTML='';PG.st='';PG.bad=false;whoami();pgAuto(300);drawMap();render()}
 function logout(){lvLeave();me=null;stars={};try{sessionStorage.removeItem('ww7me')}catch(e){}bindLogin()}
 function bindLogin(){showLogin();ov.onclick=e=>{
  const a=e.target.closest('[data-u]');
  if(a){const i=+a.dataset.u;pinPad(`嗨，${users.list[i].name}！請輸入密碼`,avatar(i,110),c=>{if(c===users.list[i].pin){login(i);return true}})}
  if(e.target.id==='lvgo'){lvPick();return}
  if(e.target.id==='bzSolo'){bzOpen('solo');return}
- if(e.target.id==='tch')pinPad('老師密碼','',c=>{if(c===users.teacher){teacher('dash');return true}});
+ if(e.target.id==='tch')pinPad('老師密碼','',c=>{if(c===users.teacher){teacher('dash');pgPull(false);return true}});
 }}
 function editor(){
  const ids=U.map(u=>u.id);let sel=ids[0];
@@ -804,7 +824,7 @@ function tbSection(){const sec=TB.sec;
   const wks=[3,2,1,0].map(w=>logs.filter(x=>{const a=(now-x.ts)/wk;return a>=w&&a<w+1}).length),mx=Math.max(1,...wks);
   const cell=(i,u)=>{const p=prog[i],v=unitScore(p,u.id);const cls=v==null?'na':v<60?'lo':v<80?'md':'hi';return `<td class="hm ${cls}" title="${esc(users.list[i].name+' '+u.n)}">${v==null?'—':v}${p.stars[u.id]?'<i>★</i>':''}</td>`};
   return `<h2>總覽儀表板</h2><p class="note">資料來自這台裝置與合併進來的進度碼。分數是該單元小測驗、填空、閱讀最高分的平均。</p>
-  <div class="kpis"><div><small>本週練習次數</small><b>${weekN}</b></div><div><small>已開始練習</small><b>${started} / ${users.list.length} 人</b></div><div><small>平均星星</small><b>${avgStar} / ${U.length}</b></div><div class="${att.length?'warn':''}"><small>需要關注</small><b>${att.length} 人</b></div></div>
+  ${pgPanel()}<div class="kpis"><div><small>本週練習次數</small><b>${weekN}</b></div><div><small>已開始練習</small><b>${started} / ${users.list.length} 人</b></div><div><small>平均星星</small><b>${avgStar} / ${U.length}</b></div><div class="${att.length?'warn':''}"><small>需要關注</small><b>${att.length} 人</b></div></div>
   <h3>學生 × 單元熱圖</h3><div class="scroll"><table class="tt heat"><thead><tr><th>學生</th>${U.map(u=>`<th class="en">${esc(u.n.replace('Moon Festival','Moon'))}</th>`).join('')}<th>星星</th></tr></thead><tbody>
   ${users.list.map((s,i)=>`<tr><td><button class="lnk" data-gostu="${i}">${esc(s.name)}</button></td>${U.map(u=>cell(i,u)).join('')}<td class="c"><b>${Object.keys(prog[i].stars).length}</b></td></tr>`).join('')}</tbody></table></div>
   <p class="note legend"><span class="hm hi">80+</span><span class="hm md">60–79</span><span class="hm lo">60 以下</span><span class="hm na">未作答</span>　★ 已拿到星星</p>
@@ -879,7 +899,7 @@ function tbSection(){const sec=TB.sec;
   <h3>音檔網址前綴（放在網站上時用）</h3>
   <p class="note">如果把音檔放在和學習島同一個網站的資料夾，可填 <code>./audio/</code>，系統會找 <code>./audio/檔名.mp3</code>。claude.ai 網頁不能讀取其他網站的音檔，在這裡請用上面的本機音檔。</p>
   <div class="row"><input id="vpx" class="ta1" value="${esc(px)}" placeholder="./audio/" spellcheck="false" style="max-width:360px"><button class="go" id="vpsave">儲存前綴</button><button id="vtest">試聽 French fries</button></div>`}
- if(sec==='data')return `<h2>資料匯入匯出</h2>
+ if(sec==='data')return `<h2>資料匯入匯出</h2>${pgPanel()}
   <h3>一次合併多位學生的進度碼</h3><p class="note">請學生按頭像旁的「我的進度碼」複製後交給你（例如貼到 Google Classroom 作業）。把所有進度碼一起貼在下面，用換行或空白隔開，系統會自動依學生合併。</p>
   <textarea id="imp" rows="5" class="ta" placeholder="把一或多組進度碼貼在這裡">${esc(TB.impText||'')}</textarea><div class="row"><button class="go" id="timp">合併進度</button><button id="impclr">清空框框</button><span class="note">合併後進度碼會留在框框裡；同一組重複合併不會重複計算。</span></div>
   ${(()=>{let h=[];try{h=JSON.parse(localStorage.getItem('ww7imports')||'[]')}catch(_){}return h.length?`<details class="imph"><summary>合併紀錄（最近 ${h.length} 次）</summary><ol>${h.map(x=>`<li><span class="evd">${esc(String(x.d||'').slice(5))}</span>${Number(x.c)||0} 組：${(Array.isArray(x.n)?x.n:[]).map(esc).join('、')||'無'}${x.bad?`，${Number(x.bad)} 組看不懂`:''}</li>`).join('')}</ol></details>`:''})()}
@@ -1073,6 +1093,7 @@ async function tbClick(e){const t=e.target.closest('button,[data-sec]');if(!t)re
  if(t.id==='tcsv'||t.id==='tdcsv'||t.id==='tbak'){const d=t.id==='tcsv'?[buildCSV(),'WW7學習島進度摘要_'+today()+'.csv']:t.id==='tdcsv'?[buildDetailCSV(),'WW7學習島作答明細_'+today()+'.csv']:[JSON.stringify({app:'ww7',v:1,users,prog}),'WW7學習島備份_'+today()+'.json'];
   const r=await saveFile(d[1],d[0]);tbMsg(r.msg,!r.ok&&!r.quiet);if(!r.ok&&!r.quiet)tbShowText(d[0]);return}
  if(t.id==='impclr'){TB.impText='';ov.querySelector('#imp').value='';return}
+ if(t.id==='pgpull'){pgPull(true);return}
  if(t.id==='timp'){const txt=ov.querySelector('#imp').value;TB.impText=txt;const raw=txt.split(/\s+/).flatMap(x=>x.split(/(?=eyJpIjo)/)).filter(x=>x.length>20);let bad=0;const got=[];
   raw.forEach(c=>{try{const o=JSON.parse(decodeURIComponent(escape(atob(c.replace(/[^A-Za-z0-9+/=]/g,'')))));const i=mergeCode(o);got.push({i,dv:o.dv||'',n:o.n||''})}catch(_){bad++}});saveAll();
   const by={};got.forEach(g=>{(by[g.i]=by[g.i]||[]).push(g)});const ids=Object.keys(by).map(Number);
@@ -1127,7 +1148,7 @@ async function tbChange(e){const t=e.target;
  if(t.id==='vfiles'&&t.files&&t.files.length){let n=0;for(const f of t.files){if(f.size>8*1024*1024)continue;if(await voSave(f))n++}teacher('voice');tbMsg('已加入 '+n+' 個音檔');return}
  if(t.id==='rfile'&&t.files&&t.files[0]){if(t.files[0].size>20*1024*1024){tbMsg('檔案太大',true);return}const txt=await t.files[0].text();ov.querySelector('#rtext').value=txt;TB.restore=null;tbMsg('已讀取備份檔，請按「還原備份」')}}
 function whoami(){if(me===null){if(!LV.quick)lvLeave()}else lvJoin(me);const w=document.getElementById('who');if(me===null){w.innerHTML='';return}
- w.innerHTML=`<span class="me">${avatar(me,44)}<b class="en">${esc(users.list[me].name)}</b></span><button id="swap" class="swapb">切換學生</button>${cloudOn()?`<button id="sync" class="syncb">同步進度</button><span id="syncst" class="syncst${CL_ST.bad?' bad':''}" role="status">${esc(CL_ST.t)}</span>`:''}<button id="code">我的進度碼</button><button id="out">登出</button>`}
+ w.innerHTML=`<span class="me">${avatar(me,44)}<b class="en">${esc(users.list[me].name)}</b></span><button id="swap" class="swapb">切換學生</button>${cloudOn()?`<button id="sync" class="syncb">同步進度</button><span id="syncst" class="syncst${CL_ST.bad?' bad':''}" role="status">${esc(CL_ST.t)}</span>`:''}${LIVE_OK?`<span id="pgst" class="syncst${PG.bad?' bad':''}" role="status">${esc(PG.st)}</span>`:''}<button id="code">我的進度碼</button><button id="out">登出</button>`}
 document.getElementById('who').addEventListener('click',e=>{
  if(e.target.id==='out')logout();
  if(e.target.id==='swap'){SWAPMSG=`${users.list[me].name} 的進度已儲存並登出。請下一位同學選自己的角色、輸入自己的密碼。`;try{speechSynthesis.cancel()}catch(_){}if(PJ.on)setProj(false);logout()}
