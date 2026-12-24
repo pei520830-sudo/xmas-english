@@ -555,6 +555,7 @@ const LIVE_CFG={
   messagingSenderId: "726525192230",
   appId: "1:726525192230:web:38621892b6254c3e6fdee7"
 };
+const LIVE_URL='https://pei520830-sudo.github.io/xmas-english/ww7.html';
 const LIVE_T='pei520830@gmail.com',LIVE_ROOM='rooms/WW7QUIZ';
 const LIVE_OK=(()=>{try{return !!window.__LIVE_BE||(!IN_CLAUDE&&!GAS()&&/^https?:$/.test(location.protocol)&&!/googleusercontent/.test(location.hostname))}catch(_){return false}})();
 const LV={be:null,on:false,busy:false,msg:'',sid:'',last:'',pl:{},round:'0', si:null,pub:null,uid:'',joined:'',goAt:0,goR:'',buzz:'',foul:'',ms:0,quick:false,conn:true,off:[]};
@@ -587,7 +588,7 @@ function lvTake(){let ch=false;for(const p of Object.values(LV.pl)){const [r,is,
   if(k!=='B'||BZ.phase!=='go'||BZ.fouls.includes(i)||BZ.order.some(o=>o.i===i))continue;
   bzAdd(i,BZ.t0+Math.max(80,Math.min(60000,Number(p.fin)||60000)));ch=true}
  const b=document.getElementById('bz'),n=[...lvSeen()].join();if(b&&!b.hidden){if(ch||n!==LV.seen)bzDraw()}else if(n!==LV.seen&&CL.tab==='quiz')clDraw();LV.seen=n}
-function lvPanel(){if(!LIVE_OK)return `<div class="lvp"><b>學生平板搶答</b><span class="clnote">這個網址只能在這台裝置上搶答。要讓學生的平板同步出現題目和搶答按鈕，老師和學生都要改用「即時版」網址。</span></div>`;
+function lvPanel(){if(!LIVE_OK)return `<div class="lvp"><b>學生平板搶答</b><span class="clnote">這個網址只能在這台裝置上搶答。要讓學生的平板同步出現題目和搶答按鈕，老師和學生都要改用「即時版」網址（老師要在那裡重新輸入老師密碼）。</span><a class="go btnlink" href="${LIVE_URL}" target="_blank" rel="noopener">開啟即時版搶答</a><span class="clnote en" style="overflow-wrap:anywhere;user-select:all">${LIVE_URL}</span></div>`;
  if(!LV.on)return `<div class="lvp"><b>學生平板搶答</b><button class="go" data-cl="lvon"${LV.busy?' disabled':''}>${LV.busy?'連線中…':'開啟學生平板連線'}</button><span class="clnote">第一次要用老師的 Google 帳號登入。學生打開同一個網址，按「加入全班搶答」。</span>${LV.msg?`<p class="lverr">${esc(LV.msg)}</p>`:''}</div>`;
  const s=lvSeen();return `<div class="lvp on"><b>學生平板已連線 ${s.size} / ${N} 人</b><button data-cl="lvoff">結束連線</button><div class="lvwho">${users.list.map((u,i)=>`<span class="${s.has(i)?'on':''}">${s.has(i)?'●':'○'} ${esc(u.name)}</span>`).join('')}</div>${LV.conn?'':'<p class="lverr">網路中斷，正在重新連線…</p>'}${LV.msg?`<p class="lverr">${esc(LV.msg)}</p>`:''}</div>`}
 // ---- 學生端 ----
@@ -634,7 +635,7 @@ function showLogin(){
  ov.innerHTML=`<div class="lg"><div class="weave thin"></div><div class="lgin">
  ${swm?`<p class="swapmsg" role="status">${esc(swm)}</p>`:''}<h2 class="en">Who are you?</h2><p>選你的角色，輸入 4 位數密碼登入闖關</p>
  <div class="avs">${users.list.map((u,i)=>{const n=Object.keys(prog[i].stars).length;return `<button class="av" data-u="${i}">${avatar(i,96)}<b class="en">${esc(u.name)}</b><span>${'★'.repeat(n)}${'☆'.repeat(Math.max(0,U.length-n))}</span></button>`}).join('')}</div>
- <div class="row" style="justify-content:center;margin-top:18px"><button id="tch">老師管理</button><button id="bzSolo">搶答板</button>${LIVE_OK?'<button id="lvgo" class="go">加入全班搶答</button>':''}</div></div></div>`;
+ <div class="row" style="justify-content:center;margin-top:18px"><button id="tch">老師管理</button><button id="bzSolo">搶答板</button>${LIVE_OK?'<button id="lvgo" class="go">加入全班搶答</button>':`<a id="lvlink" class="go btnlink" href="${LIVE_URL}#join" target="_blank" rel="noopener">加入全班搶答</a>`}</div></div></div>`;
 }
 function pinPad(title,face,onOk){
  let code='';
@@ -2194,6 +2195,7 @@ document.getElementById('pjIsl').addEventListener('change',e=>{cur=+e.target.val
 
 window.addEventListener('hashchange',()=>{const i=U.findIndex(u=>u.id===location.hash.slice(1));if(i>=0&&i!==cur){cur=i;drawMap();render()}});
 applyContent();drawMap();render();whoami();if(me===null)bindLogin();
+if(LIVE_OK&&location.hash==='#join'&&me===null)lvPick();
 }
 </script>
 </body>
