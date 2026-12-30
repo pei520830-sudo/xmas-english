@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>溪石看板 老師版</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap"><link rel="stylesheet" href="style.css"><script src="qrcode.js"></script>
+<style>
+#rooms p{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}#rooms span{flex:1 1 160px}
+#app{min-height:100vh;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;background:#fff}.bar h1{flex:1 1 240px;font-size:30px}.bar h1 small{display:block;font:500 16px/1.5 "Noto Sans TC",sans-serif}
+.bar select{width:auto;max-width:260px}#code{min-height:52px;background:var(--pick);color:var(--ink);font-size:16px}#code b{font-size:30px;margin-left:8px}
+#seats{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 18px 10px;background:#fff}
+#pend{padding:8px 18px;background:#fff6d6}#pend .card{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0}#pend .card>div{flex:1 1 240px}
+#wall{flex:1;padding:20px 18px 60px;background:var(--bg) center bottom/cover fixed}#wall .card p{font-size:24px;line-height:1.4}
+.w{columns:300px;column-gap:14px}.g{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.g>div{flex:1 1 240px;padding:12px;border-radius:16px;background:#ffffffd9}.g h3{margin:0 0 8px;font-size:24px}
+.show .ctl{display:none!important}
+dialog{width:min(560px,calc(100% - 24px));padding:24px;border:0;border-radius:22px;text-align:center;color:var(--ink)}dialog::backdrop{background:#3b2a4aaa}dialog svg{width:min(360px,100%);height:auto}dialog .n{font-size:56px;font-weight:700;line-height:1.2}dialog p{overflow-wrap:anywhere}
+</style></head><body>
+<div class="gate" id="gate"><section><h1>溪石看板 老師版</h1><div id="login"><p>用老師的 Google 帳號登入，就能開房間。</p><div class="row"><button id="in">Google 登入</button></div></div>
+<div id="lobby" hidden><label>選一個看板<select id="nt"></select></label><button id="new">開新房間</button><h3>之前的房間</h3><div id="rooms"></div></div><p class="err" id="ge" role="alert"></p></section></div>
+<div id="app" hidden><header class="bar"><h1><span id="tt"></span><small id="td"></small></h1><button id="code">房號<b id="cn"></b></button><select id="tp" class="ctl" aria-label="切換看板"></select><button id="pa" class="ctl"></button><button class="q" id="sm">投影模式</button><button class="q ctl" id="ex">回房間列表</button></header>
+<div id="seats" class="ctl"></div><div id="pend" class="ctl"></div><p class="err" id="te" role="alert"></p><div id="wall"></div></div>
+<dialog id="qd"><h2>掃描進入看板</h2><div id="qr"></div><p>房號</p><p class="n" id="qn"></p><p id="qu"></p><div class="row" style="justify-content:center"><button id="qx">關閉</button></div></dialog>
+<div id="net" role="status" hidden>網路中斷，正在重新連線…</div>
+<script type="module">
+import {backend,errText} from './be.js';import {T,esc,slug,COLORS,bgOf} from './lib.js';
+const $=i=>document.getElementById(i);let be,code='',D={},off=[],open=false,sure='';
+const R=p=>`kanban/${code}/${p}`,K=p=>`style="--c:${COLORS[p.color]||COLORS[0]}"`,fail=x=>$('te').textContent=errText(x),run=f=>{$('te').textContent='';return f.catch(fail)};
+$('gate').style.backgroundImage=bgOf('castle');$('nt').innerHTML=$('tp').innerHTML=T.map((t,i)=>`<option value="${i}">${esc((t.u?t.u+'：':'')+t.title)}</option>`).join('');
+const metaOf=(i,o)=>{const t=T[i];return{b:slug(t),title:t.title,desc:t.desc,starter:t.starter,words:t.words||'',cols:(t.cols||[]).join('|'),layout:t.layout,theme:t.theme,open:o,at:be.now}};
+const lobby=async()=>{off.forEach(f=>f());off=[];code='';D={};document.body.className='';$('app').hidden=true;$('gate').hidden=false;$('login').hidden=true;$('lobby').hidden=false;$('ge').textContent='';
+ try{const a=await be.get('kanban')||{};$('rooms').innerHTML=Object.entries(a).filter(([,r])=>r?.meta).sort((x,y)=>y[1].meta.at-x[1].meta.at).map(([c,r])=>`<p><span><b>${esc(c)}</b> ${esc(r.meta.title)}，${new Date(r.meta.at).toLocaleDateString('zh-TW')}，${Object.keys(r.wall||{}).length} 張卡片</span><button class="q" data-g="${esc(c)}">繼續</button><button class="q" data-x="${esc(c)}">刪除</button></p>`).join('')||'<p>還沒有房間。</p>'}catch(x){$('ge').textContent=errText(x)}};
+const enter=c=>{code=c;D={};open=false;$('gate').hidden=true;$('app').hidden=false;$('cn').textContent=c;$('te').textContent='';off=[be.on('kanban/'+c,v=>{if(!v?.meta)return lobby();D=v;draw()},fail),be.conn(c=>{clearTimeout(window.nt);if(c)$('net').hidden=true;else window.nt=setTimeout(()=>$('net').hidden=false,3000)})]};
+const pend=()=>Object.entries(D.inbox||{}).flatMap(([u,o])=>Object.entries(o||{}).map(([id,p])=>({...p,u,id}))).filter(p=>p.st==='wait'&&p.b===D.meta.b).sort((a,b)=>a.at-b.at);
+const draw=()=>{const m=D.meta;$('tt').textContent=m.title;$('td').textContent=[m.desc,m.starter].filter(Boolean).join('｜');$('tp').value=T.findIndex(t=>slug(t)===m.b);$('pa').textContent=m.open?'暫停貼文':'開放貼文';
+ const bg=bgOf(m.theme);if($('wall').dataset.k!==m.theme){$('wall').dataset.k=m.theme;$('wall').style.backgroundImage=bg}
+ const me=Object.entries(D.members||{}).filter(([u])=>!D.kicked?.[u]).sort((a,b)=>a[1].seat-b[1].seat),cnt={};me.forEach(([,x])=>cnt[x.seat]=(cnt[x.seat]||0)+1);
+ $('seats').innerHTML=`<span>已進入 ${me.length} 人</span>`+me.map(([u,x])=>`<button class="q" data-k="${esc(u)}">${sure===u?`確定請 ${+x.seat} 號離開？`:`${+x.seat} 號${cnt[x.seat]>1?'（重複）':''}`}</button>`).join('')+(Object.keys(D.kicked||{}).length?'<button class="q" id="uk">讓離開的人可以再進來</button>':'');
+ const w=pend();$('pend').innerHTML=`<b>等待核准 ${w.length} 張</b> `+(w.length?`<button class="q" id="po">${open?'收起':'查看'}</button> <button class="q" id="pall">${sure==='all'?'確定全部核准？':'全部核准'}</button>`:'')+(open?w.map(p=>`<div class="card" ${K(p)}><div><p>${esc(p.text)}</p><small>${+p.seat} 號</small></div><button data-o="${esc(p.id)}">核准</button><button class="q" data-b="${esc(p.id)}">請學生再改</button></div>`).join(''):'');
+ const ws=Object.entries(D.wall||{}).filter(([,p])=>p.b===m.b).sort((a,b)=>m.layout==='line'?a[1].at-b[1].at:b[1].at-a[1].at),h=a=>a.map(([id,p])=>`<div class="card" ${K(p)}><p>${esc(p.text)}</p><small>${+p.seat} 號，${Object.keys(D.likes?.[id]||{}).length} 個讚</small><div class="row ctl"><button class="q" data-h="${esc(id)}">取下</button></div></div>`).join(''),cs=(m.cols||'').split('|').filter(Boolean);
+ $('wall').innerHTML=cs.length?'<div class="g">'+cs.map((c,i)=>`<div><h3>${esc(c)}</h3>${h(ws.filter(([,p])=>p.col===i))}</div>`).join('')+'</div>':`<div class="w">${h(ws)}</div>`};
+const approve=ps=>{const o={};for(const p of ps){o[R(`inbox/${p.u}/${p.id}/st`)]='ok';o[R('wall/'+p.id)]={seat:p.seat,text:p.text,col:p.col,color:p.color,b:p.b,at:p.at,by:p.u}}return run(be.update(o))};
+$('in').onclick=async()=>{$('ge').textContent='';try{await be.teacher();await lobby()}catch(x){$('ge').textContent=errText(x)}};
+$('new').onclick=async()=>{$('new').disabled=true;try{let c;do c=String(1000+Math.floor(Math.random()*9000));while(await be.get(`kanban/${c}/meta/b`));await be.set(`kanban/${c}/meta`,metaOf(+$('nt').value,true));enter(c);qr()}catch(x){$('ge').textContent=errText(x)}finally{$('new').disabled=false}};
+$('rooms').onclick=async e=>{const d=e.target.dataset;try{if(d.g){await be.update({[`kanban/${d.g}/meta/at`]:be.now});enter(d.g)}if(d.x){if(sure!==d.x){sure=d.x;e.target.textContent='確定刪除？無法復原';return}sure='';await be.set('kanban/'+d.x,null);lobby()}}catch(x){$('ge').textContent=errText(x)}};
+$('seats').onclick=e=>{const k=e.target.dataset.k;if(e.target.id==='uk')return run(be.set(R('kicked'),null));if(!k)return;if(sure!==k){sure=k;draw();return}sure='';run(be.update({[R('kicked/'+k)]:true,[R('members/'+k)]:null}))};
+$('pend').onclick=e=>{const d=e.target.dataset,i=e.target.id,p=pend().find(p=>p.id===(d.o||d.b));if(i==='po'){open=!open;draw()}if(i==='pall'){if(sure!=='all'){sure='all';draw()}else{sure='';approve(pend())}}if(p&&d.o)approve([p]);if(p&&d.b)run(be.set(R(`inbox/${p.u}/${p.id}/st`),'back'))};
+$('wall').onclick=e=>{const id=e.target.dataset.h,p=D.wall?.[id];if(p){const o={[R('wall/'+id)]:null,[R('likes/'+id)]:null};if(D.inbox?.[p.by]?.[id])o[R(`inbox/${p.by}/${id}/st`)]='back';run(be.update(o))}};
+$('pa').onclick=()=>run(be.update({[R('meta/open')]:!D.meta.open}));$('tp').onchange=()=>{open=false;run(be.set(R('meta'),metaOf(+$('tp').value,D.meta.open)))};
+$('sm').onclick=()=>{const s=document.body.classList.toggle('show');$('sm').textContent=s?'結束投影':'投影模式'};$('ex').onclick=lobby;
+const qr=()=>{const u=new URL('./?r='+code,location.href).href,q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:16,scalable:true});$('qn').textContent=code;$('qu').textContent=u;$('qd').showModal()};
+$('code').onclick=qr;$('qx').onclick=()=>$('qd').close();
+$('in').disabled=true;try{be=await backend();$('in').disabled=false;if(be.isTeacher())await lobby()}catch(x){$('ge').textContent=errText(x)}
+</script></body></html>
