@@ -1,4 +1,4 @@
-import {backend,errText} from './be.js';import {T,esc,slug,COLORS,bgOf} from './lib.js';
+import {mats,small} from './grade-mats.js';import {backend,errText} from './be.js';import {T,esc,slug,COLORS,bgOf} from './lib.js';
 const $=i=>document.getElementById(i);// 年級版老師端：一堂課有一個總房間 G5-房號，每個單元是 G5-房號-單元
 const GR=document.body.dataset.g,GN=GR==='5'?'五年級':'六年級',ST=T.filter(t=>t.g===GN+'課本單元');
 let be,code='',A={},cur='',D={},off={},open=false,sure='';
@@ -20,7 +20,8 @@ const draw=()=>{if(!A.ses)return;$('units').innerHTML=T.filter(t=>list().include
  $('seats').innerHTML=`<span>已進入 ${me.length} 人</span>`+me.map(([u,x])=>`<button class="q" data-k="${esc(u)}">${sure===u?`確定請 ${+x.seat} 號離開？`:`${+x.seat} 號${cnt[x.seat]>1?'（重複）':''}`}</button>`).join('')+(Object.keys(A.ses.kicked||{}).length?'<button class="q" id="uk">讓離開的人可以再進來</button>':'');
  const w=pend();$('pend').innerHTML=`<b>等待核准 ${w.length} 張</b> `+(w.length?`<button class="q" id="po">${open?'收起':'查看'}</button> <button class="q" id="pall">${sure==='all'?'確定全部核准？':'全部核准'}</button>`:'')+(open?w.map(p=>`<div class="card" ${K(p)}><div><p>${esc(p.text)}</p><small>${+p.seat} 號</small></div><button data-o="${esc(p.id)}">核准</button><button class="q" data-b="${esc(p.id)}">請學生再改</button></div>`).join(''):'');
  const ws=Object.entries(D.wall||{}).filter(([,p])=>p.b===m.b).sort((a,b)=>m.layout==='line'?a[1].at-b[1].at:b[1].at-a[1].at),h=a=>a.map(([id,p])=>`<div class="card" ${K(p)}><p>${esc(p.text)}</p><small>${+p.seat} 號，${Object.keys(D.likes?.[id]||{}).length} 個讚</small><div class="row ctl"><button class="q" data-h="${esc(id)}">取下</button></div></div>`).join(''),cs=(m.cols||'').split('|').filter(Boolean);
- $('wall').innerHTML=cs.length?'<div class="g">'+cs.map((c,i)=>`<div><h3>${esc(c)}</h3>${h(ws.filter(([,p])=>p.col===i))}</div>`).join('')+'</div>':`<div class="w">${h(ws)}</div>`};
+ $('tm').hidden=!mats($('tml'),m.mats,true);
+ $('wall').innerHTML=cs.length?'<div class="g">'+cs.map((c,i)=>`<div><h3>${esc(c)}</h3>${h(ws.filter(([,p])=>Math.min(p.col||0,cs.length-1)===i))}</div>`).join('')+'</div>':`<div class="w">${h(ws)}</div>`};
 const approve=ps=>{const o={};for(const p of ps){o[R(`inbox/${p.u}/${p.id}/st`)]='ok';o[R('wall/'+p.id)]={seat:p.seat,text:p.text,col:p.col,color:p.color,b:p.b,at:p.at,by:p.u}}return run(be.update(o))};
 $('in').onclick=async()=>{$('ge').textContent='';try{await be.teacher();await lobby()}catch(x){$('ge').textContent=errText(x)}};
 const every=f=>{const o={};f(o,Q);for(const u in A)if(u!=='ses')f(o,p=>RU(u,p));return run(be.update(o))};
@@ -29,10 +30,17 @@ $('rooms').onclick=async e=>{const d=e.target.dataset;try{if(d.g){const l=(await
  if(d.x){if(sure!==d.x){sure=d.x;e.target.textContent='確定刪除？無法復原';return}sure='';const a=await be.get('kanban')||{},k=`G${GR}-${d.x}`,o={};for(const c in a)if(c===k||c.startsWith(k+'-'))o['kanban/'+c]=null;await be.update(o);lobby()}}catch(x){$('ge').textContent=errText(x)}};
 $('units').onclick=e=>{const u=e.target.dataset.u;if(u){cur=u;open=false;sure='';draw()}};
 $('pk').onclick=()=>{const l=list(),h=(n,a)=>`<h3>${n}</h3>`+a.map(t=>`<label class="ck"><input type="checkbox" value="${slug(t)}" ${l.includes(slug(t))?'checked':''}>${esc((t.u?t.u.slice(4)+'：':'')+t.title)}</label>`).join('');$('pl').innerHTML=h(GN+'課本單元',ST)+h('主題看板',T.filter(t=>t.g==='主題看板'));$('pe').textContent='';$('pick').showModal()};
+$('am').onclick=()=>{$('mf').reset();$('me').textContent='';$('md').showModal()};$('mx').onclick=()=>$('md').close();$('cx').onclick=()=>$('cd').close();
+$('ac').onclick=()=>{$('ce').value=(D.meta?.cols||'').split('|').join('\n');$('cd').dataset.u=cur;$('cd').showModal()};
+$('cf').onsubmit=e=>{e.preventDefault();const c=$('ce').value.split('\n').map(x=>x.replace(/\|/g,'').trim().slice(0,40)).filter(Boolean).slice(0,8);$('cd').close();run(be.set(RU($('cd').dataset.u,'meta/cols'),c.join('|')))};
+$('mf').onsubmit=async e=>{e.preventDefault();const u=cur,fs=[...$('mi').files],l=$('ml').value.trim(),n=Object.keys(D.meta?.mats||{}).length;if(!fs.length&&!l){$('me').textContent='請選圖片，或貼上講義連結。';return}
+ if(n+fs.length+(l?1:0)>20){$('me').textContent=`每個單元最多 20 份教材，目前已有 ${n} 份。`;return}
+ $('mg').disabled=true;let now='';try{const o={},t=Date.now();let i=0;const put=x=>o[RU(u,`meta/mats/m${t.toString(36)}${i}`)]={...x,at:t+i++};for(const f of fs){now=f.name;$('me').textContent=`處理中：${now}`;put({k:'img',src:await small(f),name:f.name.replace(/\.[^.]+$/,'').slice(0,60)||'圖片'})}now='';if(l)put({k:'link',src:l,name:$('mn').value.trim()||'講義'});await be.update(o);$('md').close()}catch(x){$('me').textContent=now?`「${now}」打不開，請換一張圖片。`:errText(x)}finally{$('mg').disabled=false}};
+$('tml').onclick=e=>{const k=e.target.dataset.mx;if(!k)return;if(sure!==k){sure=k;e.target.textContent='確定拿掉？';return}sure='';run(be.set(R('meta/mats/'+k),null))};
 $('px').onclick=()=>$('pick').close();
 $('pf').onsubmit=async e=>{e.preventDefault();const on=[...$('pl').querySelectorAll(':checked')].map(x=>x.value),was=list(),op=A.ses.meta.open;if(!on.length){$('pe').textContent='至少要開放一個。';return}
- const o={[Q('meta/list')]:on.join('|')};for(const u of on)if(!was.includes(u))o[RU(u,'meta')]=metaOf(T.find(t=>slug(t)===u),op);for(const u of was)if(!on.includes(u))o[RU(u,'meta/open')]=false;for(const k of Object.keys(A.ses.kicked||{}))for(const u of on)o[RU(u,'kicked/'+k)]=true;
- try{await be.update(o);$('pick').close()}catch(x){$('pe').textContent=errText(x)}};
+ const o={[Q('meta/list')]:on.join('|')};for(const u of was)if(!on.includes(u))o[RU(u,'meta/open')]=false;for(const k of Object.keys(A.ses.kicked||{}))for(const u of on)o[RU(u,'kicked/'+k)]=true;
+ try{for(const u of on)if(!was.includes(u)){if(await be.get(RU(u,'meta/b'))){o[RU(u,'meta/open')]=op;o[RU(u,'meta/at')]=be.now}else o[RU(u,'meta')]=metaOf(T.find(t=>slug(t)===u),op)}await be.update(o);$('pick').close()}catch(x){$('pe').textContent=errText(x)}};
 $('seats').onclick=e=>{const k=e.target.dataset.k;if(e.target.id==='uk')return every((o,p)=>o[p('kicked')]=null);if(!k)return;if(sure!==k){sure=k;draw();return}sure='';every((o,p)=>{o[p('kicked/'+k)]=true;o[p('members/'+k)]=null})};
 $('pend').onclick=e=>{const d=e.target.dataset,i=e.target.id,p=pend().find(p=>p.id===(d.o||d.b));if(i==='po'){open=!open;draw()}if(i==='pall'){if(sure!=='all'){sure='all';draw()}else{sure='';approve(pend())}}if(p&&d.o)approve([p]);if(p&&d.b)run(be.set(R(`inbox/${p.u}/${p.id}/st`),'back'))};
 $('wall').onclick=e=>{const id=e.target.dataset.h,p=D.wall?.[id];if(p){const o={[R('wall/'+id)]:null,[R('likes/'+id)]:null};if(D.inbox?.[p.by]?.[id])o[R(`inbox/${p.by}/${id}/st`)]='back';run(be.update(o))}};

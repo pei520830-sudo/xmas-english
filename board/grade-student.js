@@ -1,4 +1,4 @@
-import {backend,errText} from './be.js';import {T,slug,esc,COLORS,bgOf} from './lib.js';
+import {mats} from './grade-mats.js';import {backend,errText} from './be.js';import {T,slug,esc,COLORS,bgOf} from './lib.js';
 // 年級版學生端：先進入房間，再自己選單元。每個單元是資料庫裡獨立的一間：G5-房號-單元
 const GR=document.body.dataset.g;
 const $=i=>document.getElementById(i);let be,uid,code='',seat=0,meta=null,inbox={},wall={},likes={},edit='',seen='',off=[],main=[],ses=null,unit='';
@@ -13,7 +13,9 @@ const draw=()=>{if(!meta)return;const cols=(meta.cols||'').split('|').filter(Boo
  if(seen!==meta.b){seen=meta.b;reset();$('sh').textContent=meta.title;$('sd').textContent=meta.desc||'';
   $('st').innerHTML=(meta.starter||'').split(' / ').filter(Boolean).map(x=>`<button type="button">${esc(x)}</button>`).join('');
   const w=(meta.words||'').split('|').filter(Boolean);$('wb').hidden=!w.length;$('sw').innerHTML=w.map(x=>{const[e,z]=x.split('=');return`<button type="button" data-w="${esc(e)}">${esc(e)} ${esc(z)}</button>`}).join('');
-  $('scl').hidden=!cols.length;$('sc').innerHTML=cols.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('')}
+  $('sc').dataset.k='-'}
+ if($('sc').dataset.k!==cols.join('|')){const v=+$('sc').value||0;$('sc').dataset.k=cols.join('|');$('scl').hidden=!cols.length;$('sc').innerHTML=cols.map((c,i)=>`<option value="${i}">${esc(c)}</option>`).join('');if(cols.length)$('sc').value=Math.min(v,cols.length-1)}
+ $('smb').hidden=!mats($('sm'),meta.mats);
  $('lock').hidden=!!meta.open;$('go').disabled=!meta.open;
  const n=id=>Object.keys(likes[id]||{}).length;
  $('mine').innerHTML=byNew(inbox).filter(([,p])=>p.seat===seat).map(([id,p])=>`<div class="card" ${K(p)}><p>${esc(p.text)}</p><small>${{wait:'等老師看',ok:`已貼上大螢幕，${n(id)} 個讚`,back:'老師請你再改一下'}[p.st]||''}</small>${p.st==='ok'?'':`<div class="row"><button class="q" data-e="${esc(id)}">修改</button><button class="q" data-d="${esc(id)}">收回</button></div>`}</div>`).join('')||'<p>還沒有卡片，寫下第一句吧。</p>';
@@ -41,5 +43,5 @@ $('sw').onclick=e=>{const w=e.target.closest('button')?.dataset.w;if(!w)return;c
 $('sf').onsubmit=async e=>{e.preventDefault();const v=$('sx').value.trim();if(!v||v.includes('___')){$('se').textContent=v?'還有空格沒有填完。':'先寫一個句子。';return}
  $('se').textContent='';$('go').disabled=true;const id=edit||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
  try{await be.set(R(`inbox/${uid}/${id}`),{seat,text:v,col:+$('sc').value||0,color:+document.querySelector('[name=c]:checked').value,b:meta.b,st:'wait',at:be.now});reset()}catch(x){$('se').textContent=errText(x)}finally{$('go').disabled=!meta?.open}};
-$('mine').onclick=async e=>{const d=e.target.dataset;if(d.e){const p=inbox[d.e];if(!p)return;edit=d.e;$('sx').value=p.text;$('sc').value=p.col;$('c'+(COLORS[p.color]?p.color:0)).checked=true;$('go').textContent='改好了，再送出';$('sx').focus()}if(d.d){if(edit===d.d)reset();try{await be.set(R(`inbox/${uid}/${d.d}`),null)}catch(x){$('se').textContent=errText(x)}}};
+$('mine').onclick=async e=>{const d=e.target.dataset;if(d.e){const p=inbox[d.e];if(!p)return;edit=d.e;$('sx').value=p.text;if($('sc').options.length)$('sc').value=Math.min(p.col,$('sc').options.length-1);$('c'+(COLORS[p.color]?p.color:0)).checked=true;$('go').textContent='改好了，再送出';$('sx').focus()}if(d.d){if(edit===d.d)reset();try{await be.set(R(`inbox/${uid}/${d.d}`),null)}catch(x){$('se').textContent=errText(x)}}};
 $('peer').onclick=e=>{const id=e.target.dataset.l;if(id)be.set(R(`likes/${id}/${uid}`),likes[id]?.[uid]?null:true).catch(x=>$('se').textContent=errText(x))};
