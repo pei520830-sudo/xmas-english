@@ -26,3 +26,10 @@ main{width:100%}
 #fill{padding:14px 16px;margin-bottom:14px;border-radius:16px;background:#fff;border:1px solid var(--line);font-size:22px;line-height:2.4}#fill input{display:inline-block;width:8em;max-width:100%;padding:4px 10px;border-width:0 0 3px;border-color:var(--btn);border-radius:8px 8px 0 0;background:#fff8dc;font-size:22px;text-align:center}
 #st [aria-pressed=true]{background:var(--btn);color:#fff}details{margin-bottom:14px}summary{display:inline-block;min-height:44px;padding:9px 0;cursor:pointer;font-weight:500;text-decoration:underline}#sw span{display:inline-block;margin:0 16px 4px 0;white-space:nowrap}
 #fill{cursor:text}#fill input{width:9em;min-height:52px;line-height:1.4;border:2px solid var(--btn);border-radius:12px;background:#fff;-webkit-user-select:text;user-select:text}#fill input::placeholder{color:#6d5a7c;font-size:17px}#fill,#st,.card p,#sx{font-family:Arial,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+
+/* iPad（Safari） */
+button,summary,a,select,input,textarea{touch-action:manipulation}button,summary{-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%}
+input[type=text],input:not([type]),input[type=url],textarea{-webkit-appearance:none;appearance:none}.sw input{-webkit-appearance:none}
+#wall{background-attachment:scroll}
+dialog:not([open]){display:none}dialog.pf{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;margin:auto;height:-webkit-fit-content;height:fit-content;z-index:20;box-shadow:0 0 0 100vmax #3b2a4aaa}
+@media (hover:none){#sf{scroll-margin-top:70px}}

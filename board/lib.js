@@ -31,7 +31,7 @@ castle:['夢幻城堡','#ffe9f3',c(980,150,80,'#fff8dc')+cloud(150,190,1.1)+clou
 garden:['魔法花園','#f4ecff',c(600,360,230,'#fffbe8')+P('M0 630Q300 570 620 620T1200 600V750H0Z','#dcf5d8')+ln('M420 670V380a180 180 0 01360 0V670','#fff',24)+m([[420,560],[447,285],[600,200],[753,285],[780,560]],(a,i)=>rose(a[0],a[1],1.2,i%2?'#ffd3bd':'#ffbfd9','#a9dba6'))+fly(200,330,1.2,'#ffc4dd','#ffe3ef')+fly(1000,300,1.1,'#bfe2ff','#e4f3ff')+m([90,250,950,1110],(x,i)=>flower(x,680,.9,i%2?'#d9c2fa':'#ffc4dd'))],
 crown:['皇家派對','#fff0f3',P('M0 0H250Q230 260 50 380Q40 520 60 660H0Z','#ffd0e0')+P('M1200 0H950Q970 260 1150 380Q1160 520 1140 660H1200Z','#ffd0e0')+P('M0 650H1200V750H0Z','#eadcfb')+at(600,540,1.5,B(-100,40,200,34,'#ffc2d9',17)+P('M-80 40L-96-46L-44-8L0-74L44-8L96-46L80 40Z','#ffe59a')+c(-96,-52,11,'#ffc2d9')+c(0,-82,13,'#bfe2ff')+c(96,-52,11,'#ffc2d9')+heart(0,4,.5,'#ffa9c9'))+m([[330,300,1.2],[870,300,1.2],[600,250,.9]],a=>spark(...a,'#fff'))]});
 const U={};for(const k in G)U[k]=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750">${B(0,0,1200,750,G[k][1])+G[k][2]}</svg>`)}")`;
-const bgOf=k=>U[Object.hasOwn(U,k)?k:'balloon'];
+const bgOf=k=>U[Object.prototype.hasOwnProperty.call(U,k)?k:'balloon'];
 const T=[
 {theme:'balloon',title:'How Are You Today?',desc:'說說今天的心情',starter:'I am ___ today.',layout:'wall',s:[['','I am happy today.'],['','I am a little sleepy today.']]},
 {theme:'jungle',title:'Word Safari',desc:'把單字依詞性分類',starter:'Find a word. Put it in the right place.',layout:'cols',cols:['Nouns 名詞','Verbs 動詞','Adjectives 形容詞'],s:[['tiger','a big cat',0],['climb','Monkeys climb trees.',1],['tall','The giraffe is tall.',2]]},
