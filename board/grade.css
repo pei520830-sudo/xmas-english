@@ -20,3 +20,4 @@ dialog{width:min(560px,calc(100% - 24px));padding:24px;border:0;border-radius:22
 #units{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 10px;background:#fff}#units [aria-pressed=true]{background:var(--btn);color:#fff}
 .ck{display:flex;gap:10px;align-items:center;margin:0;text-align:start}.ck input{width:22px;min-height:22px}#pick{max-height:85%;overflow:auto;text-align:start}#pick h3{margin-top:12px}
 main{width:100%}
+#app>main{margin:0 auto}.tile{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.tile i{flex:none}
