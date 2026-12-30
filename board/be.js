@@ -1,4 +1,4 @@
-// 溪石看板：Firebase 連線。只使用資料庫的 kanban 區，不會碰到其他遊戲的資料。
+// 英語教學看板：Firebase 連線。只使用資料庫的 kanban 區，不會碰到其他遊戲的資料。
 import {firebaseConfig,TEACHER_EMAIL} from '../config.js';
 export async function backend(){
  if(window.__BE)return window.__BE;

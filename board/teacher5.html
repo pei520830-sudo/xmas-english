@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><title>五年級英語看板 老師版</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>五年級英語教學看板 老師版</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="grade.css"><script src="qrcode.js"></script></head><body class="g5" data-g="5">
-<div class="gate" id="gate"><section><h1>五年級看板 老師版</h1><div id="login"><p>用老師的 Google 帳號登入，就能開放給學生。</p><div class="row"><button id="in">Google 登入</button></div></div><div id="lobby" hidden><p>學生進來後，可以自己選單元。</p><div class="row"><button id="new">開始新的一堂課</button></div><h3>之前的課</h3><div id="rooms"></div></div><p class="err" id="ge" role="alert"></p></section></div>
+<div class="gate" id="gate"><section><h1>五年級英語教學看板 老師版</h1><div id="login"><p>用老師的 Google 帳號登入，就能開放給學生。</p><div class="row"><button id="in">Google 登入</button></div></div><div id="lobby" hidden><p>學生進來後，可以自己選單元。</p><div class="row"><button id="new">開始新的一堂課</button></div><h3>之前的課</h3><div id="rooms"></div></div><p class="err" id="ge" role="alert"></p></section></div>
 <div id="app" hidden><header class="bar"><h1><span id="tt"></span><small id="td"></small></h1><button id="code">房號<b id="cn"></b></button><button id="pa" class="ctl"></button><button class="q ctl" id="pk">開放哪些單元</button><button class="q" id="sm">投影模式</button><button class="q ctl" id="ex">回列表</button></header>
 <div id="units"></div><div id="seats" class="ctl"></div><div id="pend" class="ctl"></div><p class="err" id="te" role="alert"></p><div id="wall"></div></div>
-<dialog id="qd"><h2>掃描進入五年級看板</h2><div id="qr"></div><p>房號</p><p class="n" id="qn"></p><p id="qu"></p><div class="row" style="justify-content:center"><button id="qx">關閉</button></div></dialog>
+<dialog id="qd"><h2>掃描進入五年級英語教學看板</h2><div id="qr"></div><p>房號</p><p class="n" id="qn"></p><p id="qu"></p><div class="row" style="justify-content:center"><button id="qx">關閉</button></div></dialog>
 <dialog id="pick"><form id="pf"><h2>開放哪些單元給學生選？</h2><div id="pl"></div><p class="err" id="pe" role="alert"></p><div class="row"><button>儲存</button><button type="button" class="q" id="px">取消</button></div></form></dialog>
 <div id="net" role="status" hidden>網路中斷，正在重新連線…</div>
 <script type="module" src="grade-teacher.js"></script></body></html>

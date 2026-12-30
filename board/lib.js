@@ -1,4 +1,4 @@
-// 溪石看板：背景插畫、課本單元與主題（老師版與學生版共用）
+// 英語教學看板：背景插畫、課本單元與主題（老師版與學生版共用）
 const c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,P=(d,f)=>`<path d="${d}" fill="${f}"/>`,B=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,ln=(d,f,w)=>`<path d="${d}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round"/>`,at=(x,y,k,g)=>`<g transform="translate(${x} ${y}) scale(${k})">${g}</g>`,m=(a,f)=>a.map(f).join('');
 const cloud=(x,y,k)=>at(x,y,k,c(0,0,34,'#fff')+c(40,-16,44,'#fff')+c(88,0,34,'#fff')+B(-4,-4,96,38,'#fff',19));
 const balloon=(x,y,k,a,b)=>at(x,y,k,P('M-80 0a80 84 0 01160 0q0 56-58 106h-44q-58-50-58-106z',a)+P('M-30 0q0-84 30-84t30 84q0 60-16 106h-28q-16-46-16-106z',b)+ln('M-20 108l6 34M20 108l-6 34','#7a4a22',4)+B(-22,140,44,32,'#b8703a',8));
