@@ -3,7 +3,7 @@ import {mats} from './grade-mats.js';import {backend,errText} from './be.js';imp
 const GR=document.body.dataset.g;
 const $=i=>document.getElementById(i);let be,uid,code='',seat=0,meta=null,inbox={},wall={},likes={},edit='',seen='',off=[],main=[],ses=null,unit='';
 const Q=p=>`kanban/G${GR}-${code}/${p}`,R=p=>`kanban/G${GR}-${code}-${unit}/${p}`,K=p=>`style="--c:${COLORS[p.color]||COLORS[0]}"`,byNew=o=>Object.entries(o||{}).filter(([,p])=>p?.b===meta?.b).sort((a,b)=>b[1].at-a[1].at);
-$('gate').style.backgroundImage=bgOf(GR==='5'?'castle':'balloon');$('js').innerHTML='<option value="">請選擇</option>'+Array.from({length:40},(_,i)=>`<option value="${i+1}">${i+1} 號</option>`).join('');$('js').required=true;
+$('gate').style.backgroundImage=bgOf(GR==='5'?'castle':'balloon');$('js').innerHTML='<option value="">請選擇</option>'+Array.from({length:GR==='5'?8:11},(_,i)=>`<option value="${i+1}">${i+1} 號</option>`).join('');$('js').required=true;
 $('cc').innerHTML=COLORS.map((c,i)=>`<input type="radio" name="c" id="c${i}" value="${i}" style="--c:${c}" aria-label="顏色 ${i+1}" ${i?'':'checked'}>`).join('');
 $('jc').value=(new URLSearchParams(location.search).get('r')||'').replace(/\D/g,'').slice(0,4);
 let sel=0,was=0;const lines=()=>(meta?.starter||'').split(' / ').filter(Boolean),gaps=()=>[...$('fill').querySelectorAll('input')];
